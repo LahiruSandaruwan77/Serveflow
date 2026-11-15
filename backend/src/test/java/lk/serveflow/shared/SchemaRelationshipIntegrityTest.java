@@ -19,6 +19,10 @@ import org.springframework.transaction.annotation.Transactional;
  * Database-level guarantees added in V2 (SRS 8.3, BR-023, BR-030).
  * These hold even if service code is bypassed or buggy. Service-level rules
  * (modifier assignment, min/max, refund limits) are tested in their modules.
+ *
+ * <p>Each test makes at most one statement that the database rejects. In PostgreSQL a failed
+ * statement aborts the surrounding transaction (SQLSTATE 25P02), so a second invalid insert in
+ * the same {@code @Transactional} test would fail for the wrong reason.
  */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -73,7 +77,10 @@ class SchemaRelationshipIntegrityTest {
                 INSERT INTO order_items (tenant_id, restaurant_id, order_id, menu_item_id, item_name, unit_price, quantity, line_total)
                 VALUES (?, ?, ?, ?, 'Pizza', 2000, 1, 2000)""", tenant, burgerHouse, order1, pizza))
             .isInstanceOf(DataIntegrityViolationException.class);
-        // lying about the restaurant does not help either
+    }
+
+    @Test
+    void orderItemCannotLieAboutItsRestaurant() {
         assertThatThrownBy(() -> jdbc.update("""
                 INSERT INTO order_items (tenant_id, restaurant_id, order_id, menu_item_id, item_name, unit_price, quantity, line_total)
                 VALUES (?, ?, ?, ?, 'Pizza', 2000, 1, 2000)""", tenant, pizzaPalace, order1, pizza))
@@ -89,12 +96,18 @@ class SchemaRelationshipIntegrityTest {
     }
 
     @Test
-    void modifierOptionMustMatchGroupAndRestaurant() {
+    void modifierFromOwnRestaurantGroupIsAccepted() {
         assertThatCode(() -> selectModifier(sizeGroup, large)).doesNotThrowAnyException();
-        // option from another restaurant's group
+    }
+
+    @Test
+    void modifierFromAnotherRestaurantIsRejected() {
         assertThatThrownBy(() -> selectModifier(crustGroup, thin))
             .isInstanceOf(DataIntegrityViolationException.class);
-        // option paired with a group it does not belong to
+    }
+
+    @Test
+    void modifierOptionPairedWithWrongGroupIsRejected() {
         assertThatThrownBy(() -> selectModifier(sizeGroup, thin))
             .isInstanceOf(DataIntegrityViolationException.class);
     }
