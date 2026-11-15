@@ -1,26 +1,90 @@
+
 # Contributing
 
-Team of 2–3 developers, one repository, GitHub Flow.
+Serveflow is developed by a team of 2–4 developers using
+a lightweight Git Flow branching strategy.
+
+## Branch strategy
+
+- `main` — Stable, tested project versions.
+- `development` — Integration branch for completed features.
+- `feat/<issue>-short-name` — New features.
+- `fix/<issue>-short-name` — Bug fixes.
+- `chore/<issue>-short-name` — Maintenance tasks.
+- `docs/<issue>-short-name` — Documentation changes.
+- `refactor/<issue>-short-name` — Code improvements.
+
+Feature and maintenance branches normally start from
+`development` and merge back into `development`.
+
+Only tested, integrated changes are merged from
+`development` into `main`.
+
+Critical production fixes may branch from `main`, but
+must also be incorporated into `development`.
 
 ## Workflow
 
-1. Every piece of work starts as a **GitHub issue** (use the templates) and sits on the project board: `Backlog → Ready → In progress → In review → Done`.
-2. Create a short-lived branch from `main`:
-   - `feat/<issue>-short-name` — e.g. `feat/12-menu-categories`
-   - `fix/<issue>-short-name`
-   - `chore/…`, `docs/…`, `refactor/…`
-3. Commit using [Conventional Commits](https://www.conventionalcommits.org/): `feat(menu): add category reordering`, `fix(ordering): reject READY→NEW`. Scope = backend module or frontend feature.
-4. Open a pull request early (draft is fine). Fill in the template and reference SRS IDs.
-5. Merge when **CI is green** and **one teammate has approved**. Use **squash merge**; delete the branch.
-6. Keep branches small — aim to merge within 1–3 days. Rebase on `main` if it falls behind.
+1. Create a GitHub issue and add it to the project board:
+   Backlog → Ready → In progress → In review → Done.
 
-Nobody pushes directly to `main`.
+2. Update the local development branch:
+
+   git switch development
+   git pull --ff-only origin development
+
+3. Create a short-lived feature branch:
+
+   git switch -c feat/12-menu-categories
+
+4. Implement the change and commit using Conventional Commits.
+
+   Examples:
+   - feat(menu): add category reordering
+   - fix(ordering): reject invalid status transitions
+   - test(database): isolate constraint tests
+
+5. Push your branch and open a pull request targeting
+   `development`.
+
+6. Reference the relevant issue and SRS requirement IDs
+   in the pull request.
+
+7. Merge only when:
+   - Required CI checks pass.
+   - At least one teammate approves.
+   - Merge conflicts are resolved.
+   - The definition of done is satisfied.
+
+8. Use squash merging and delete the feature branch
+   after merging.
+
+9. When the integrated changes are ready for release,
+   create a pull request from `development` to `main`.
+
+10. After review and successful CI checks, merge into
+    `main`.
+
+## Branch rules
+
+- No direct pushes to `main` or `development`.
+- Do not commit unfinished features directly to shared branches.
+- Keep feature branches small and short-lived.
+- Update feature branches from `development` when necessary.
+- Never force-push shared branches.
+- All code changes must follow the Definition of Done.
 
 ## Repository settings
 
 Configure once in GitHub → Settings:
 
-- **Branches → Add rule for `main`:** require a pull request, 1 approval, dismiss stale approvals, require status checks `Backend (build + tests)` and `Frontend (lint + build)`, require branches to be up to date, block force pushes.
+- Protect both `main` and `development` using GitHub Rulesets.
+- Require pull requests before merging.
+- Require 1 approving review where supported.
+- Require successful backend and frontend CI checks.
+- Block force pushes and branch deletion.
+- Allow squash merging and automatically delete merged
+  feature branches.
 - **General → Pull requests:** allow squash merging only; automatically delete head branches.
 - **Collaborators:** add teammates with *Write* access.
 - **Projects:** create a board and the milestones from `docs/ROADMAP.md`.
@@ -40,12 +104,15 @@ Configure once in GitHub → Settings:
 - **Money:** `BigDecimal`, scale 2, `RoundingMode.HALF_UP`. Never `double`.
 - **Time:** `Instant`/`OffsetDateTime` in UTC; business date via the branch timezone.
 - **Transactions:** order creation, status changes and payments each run in one transaction; WebSocket events publish after commit.
+- **Constraint tests:** in a `@Transactional` test, make at most one statement the database rejects. PostgreSQL aborts the transaction after the first error, so later statements fail with `25P02` instead of the constraint you meant to test.
 - **IDs:** UUIDs. Public tokens (QR, order tracking) are generated with `SecureRandom`, ≥128 bits, Base64URL.
 
 ## Database migrations
 
 - Schema changes go in a new file: `backend/src/main/resources/db/migration/V<n>__<description>.sql`.
-- **Never edit a migration that has been merged to `main`.** Fix forward with a new migration.
+- **Never modify an applied or shared Flyway migration.**
+  Once merged into `development` or `main`, fix schema
+  changes using a new migration version.
 - Two people may pick the same version number. Whoever merges second renumbers their file before merging.
 - Every new tenant-owned table: `tenant_id`, `UNIQUE (tenant_id, id)`, composite FKs to parents, `CHECK` constraints for enum-like columns.
 
