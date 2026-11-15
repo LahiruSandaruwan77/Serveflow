@@ -1,0 +1,304 @@
+erDiagram
+    TENANTS ||--o{ RESTAURANTS : owns
+    TENANTS ||--o{ TENANT_MEMBERSHIPS : has
+    TENANTS ||--o{ USER_INVITATIONS : issues
+    USERS ||--o{ TENANT_MEMBERSHIPS : joins
+    USERS ||--o{ REFRESH_TOKENS : holds
+    TENANT_MEMBERSHIPS ||--o{ BRANCH_MEMBERSHIPS : "restricted to"
+    BRANCHES ||--o{ BRANCH_MEMBERSHIPS : assigns
+    RESTAURANTS ||--o{ BRANCHES : operates
+    RESTAURANTS ||--o{ MENU_CATEGORIES : defines
+    RESTAURANTS ||--o{ MENU_ITEMS : offers
+    RESTAURANTS ||--o{ MODIFIER_GROUPS : defines
+    MENU_CATEGORIES ||--o{ MENU_ITEMS : contains
+    MENU_ITEMS ||--o{ BRANCH_MENU_ITEMS : "configured at"
+    BRANCHES ||--o{ BRANCH_MENU_ITEMS : configures
+    MENU_ITEMS ||--o{ ITEM_MODIFIER_GROUPS : supports
+    MODIFIER_GROUPS ||--o{ ITEM_MODIFIER_GROUPS : "assigned to"
+    MODIFIER_GROUPS ||--o{ MODIFIER_OPTIONS : contains
+    RESTAURANTS ||--o{ ORDERS : "sold by"
+    MODIFIER_GROUPS ||--o{ ORDER_ITEM_MODIFIERS : "snapshotted in"
+    BRANCHES ||--o{ DINING_TABLES : contains
+    BRANCHES ||--o{ BRANCH_ORDER_COUNTERS : numbers
+    BRANCHES ||--o{ ORDERS : receives
+    DINING_TABLES |o--o{ ORDERS : "seated at"
+    CUSTOMERS |o--o{ ORDERS : places
+    TENANTS ||--o{ CUSTOMERS : has
+    USERS |o--o{ ORDERS : creates
+    ORDERS ||--|{ ORDER_ITEMS : contains
+    MENU_ITEMS ||--o{ ORDER_ITEMS : "snapshotted in"
+    ORDER_ITEMS ||--o{ ORDER_ITEM_MODIFIERS : selects
+    MODIFIER_OPTIONS ||--o{ ORDER_ITEM_MODIFIERS : "snapshotted in"
+    ORDERS ||--o{ ORDER_STATUS_HISTORY : tracks
+    ORDERS ||--o{ PAYMENTS : has
+    PAYMENTS |o--o{ PAYMENTS : "refunded by"
+    TENANTS ||--o{ AUDIT_LOGS : records
+    USERS |o--o{ AUDIT_LOGS : performs
+
+    TENANTS {
+        uuid id PK
+        varchar name
+        varchar slug UK
+        varchar status "ACTIVE | SUSPENDED"
+        char currency_code "ISO 4217, e.g. LKR"
+        varchar timezone "IANA, e.g. Asia/Colombo"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    USERS {
+        uuid id PK
+        citext email UK
+        varchar password_hash
+        varchar full_name
+        varchar phone
+        varchar platform_role "NONE | SUPER_ADMIN"
+        varchar status "ACTIVE | INACTIVE"
+        boolean must_change_password
+        timestamptz last_login_at
+        timestamptz created_at
+    }
+    REFRESH_TOKENS {
+        uuid id PK
+        uuid user_id FK
+        varchar token_hash UK
+        uuid family_id "rotation chain"
+        timestamptz expires_at
+        timestamptz revoked_at
+        varchar user_agent
+        timestamptz created_at
+    }
+    TENANT_MEMBERSHIPS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid user_id FK "UK(tenant_id, user_id)"
+        varchar role "OWNER | MANAGER | CASHIER | KITCHEN_STAFF"
+        boolean all_branches "true = no branch restriction"
+        varchar status "ACTIVE | INACTIVE"
+        timestamptz created_at
+    }
+    BRANCH_MEMBERSHIPS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid membership_id FK "UK(membership_id, branch_id)"
+        uuid branch_id FK
+    }
+    USER_INVITATIONS {
+        uuid id PK
+        uuid tenant_id FK
+        citext email
+        varchar role
+        boolean all_branches
+        jsonb branch_ids
+        varchar token_hash UK
+        uuid invited_by FK
+        varchar status "PENDING | ACCEPTED | REVOKED | EXPIRED"
+        timestamptz expires_at
+        timestamptz accepted_at
+    }
+    RESTAURANTS {
+        uuid id PK
+        uuid tenant_id FK
+        varchar name
+        text description
+        varchar logo_url
+        varchar status
+        timestamptz created_at
+    }
+    BRANCHES {
+        uuid id PK
+        uuid tenant_id FK
+        uuid restaurant_id FK
+        varchar name
+        varchar code "UK(tenant_id, code)"
+        varchar address
+        varchar phone
+        varchar email
+        varchar timezone
+        decimal service_charge_rate "e.g. 0.1000"
+        decimal tax_rate "e.g. 0.1800"
+        boolean qr_ordering_enabled
+        boolean qr_auto_accept
+        varchar status "ACTIVE | INACTIVE"
+        timestamptz created_at
+    }
+    BRANCH_ORDER_COUNTERS {
+        uuid branch_id PK "PK(branch_id, business_date)"
+        date business_date PK
+        uuid tenant_id FK
+        int last_value
+    }
+    MENU_CATEGORIES {
+        uuid id PK
+        uuid tenant_id FK
+        uuid restaurant_id FK
+        varchar name
+        int display_order
+        boolean is_active
+    }
+    MENU_ITEMS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid restaurant_id FK
+        uuid category_id FK "same restaurant"
+        varchar name
+        text description
+        decimal base_price
+        varchar image_url
+        int display_order
+        boolean is_active
+        timestamptz updated_at
+    }
+    BRANCH_MENU_ITEMS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid restaurant_id FK "branch and item in same restaurant"
+        uuid branch_id FK "UK(branch_id, menu_item_id)"
+        uuid menu_item_id FK
+        decimal price_override "null = use base_price"
+        boolean is_available
+    }
+    MODIFIER_GROUPS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid restaurant_id FK
+        varchar name
+        int min_selections
+        int max_selections
+        boolean is_active
+    }
+    MODIFIER_OPTIONS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid modifier_group_id FK
+        varchar name
+        decimal additional_price
+        int display_order
+        boolean is_active
+    }
+    ITEM_MODIFIER_GROUPS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid restaurant_id FK "item and group in same restaurant"
+        uuid menu_item_id FK "UK(menu_item_id, modifier_group_id)"
+        uuid modifier_group_id FK
+        int display_order
+    }
+    DINING_TABLES {
+        uuid id PK
+        uuid tenant_id FK
+        uuid branch_id FK
+        varchar table_number "UK(branch_id, table_number)"
+        int capacity
+        varchar qr_token UK "random, >= 128 bits"
+        varchar status "ACTIVE | INACTIVE"
+    }
+    CUSTOMERS {
+        uuid id PK
+        uuid tenant_id FK
+        varchar name
+        varchar phone "UK(tenant_id, phone)"
+        citext email
+        timestamptz created_at
+    }
+    ORDERS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid restaurant_id FK "= branch's restaurant"
+        uuid branch_id FK
+        uuid table_id FK "required for QR DINE_IN"
+        uuid customer_id FK
+        uuid created_by FK "null for QR orders"
+        varchar order_number "UK(branch_id, order_number)"
+        date business_date
+        varchar order_type "DINE_IN | TAKEAWAY | PICKUP"
+        varchar source "POS | QR"
+        varchar status
+        varchar payment_status
+        varchar customer_name
+        varchar customer_phone
+        text notes
+        decimal subtotal
+        decimal discount_amount
+        varchar discount_reason
+        decimal service_charge_rate "snapshot"
+        decimal service_charge_amount
+        decimal tax_rate "snapshot"
+        decimal tax_amount
+        decimal total_amount
+        decimal paid_amount "net of refunds"
+        varchar public_token UK "customer tracking"
+        varchar idempotency_key "UK(branch_id, idempotency_key)"
+        varchar cancellation_reason
+        uuid cancelled_by FK
+        int version "optimistic lock"
+        timestamptz created_at
+        timestamptz accepted_at
+        timestamptz ready_at
+        timestamptz completed_at
+        timestamptz cancelled_at
+        timestamptz updated_at
+    }
+    ORDER_ITEMS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid restaurant_id FK "order and item in same restaurant"
+        uuid order_id FK
+        uuid menu_item_id FK
+        varchar item_name "snapshot"
+        decimal unit_price "snapshot, branch price"
+        int quantity "CHECK > 0"
+        decimal modifiers_total
+        decimal line_total
+        text special_instructions
+    }
+    ORDER_ITEM_MODIFIERS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid restaurant_id FK
+        uuid order_item_id FK "UK(order_item_id, modifier_option_id)"
+        uuid modifier_group_id FK "option must belong to this group"
+        uuid modifier_option_id FK
+        varchar group_name "snapshot"
+        varchar option_name "snapshot"
+        decimal additional_price "snapshot"
+    }
+    ORDER_STATUS_HISTORY {
+        uuid id PK
+        uuid tenant_id FK
+        uuid order_id FK
+        varchar previous_status "null on creation"
+        varchar new_status
+        uuid changed_by FK "null = customer/system"
+        varchar reason
+        timestamptz changed_at
+    }
+    PAYMENTS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid branch_id FK
+        uuid order_id FK
+        varchar payment_type "PAYMENT | REFUND"
+        varchar method "CASH | CARD"
+        varchar status "SUCCESS | FAILED | VOIDED"
+        decimal amount "CHECK > 0"
+        decimal tendered_amount "cash only"
+        decimal change_amount "cash only"
+        varchar reference "terminal approval code"
+        uuid refunded_payment_id FK "same order only"
+        varchar idempotency_key
+        uuid recorded_by FK
+        text notes
+        timestamptz paid_at
+        timestamptz created_at
+    }
+    AUDIT_LOGS {
+        uuid id PK
+        uuid tenant_id FK "null = platform action"
+        uuid actor_user_id FK
+        varchar action "e.g. ORDER_CANCELLED"
+        varchar entity_type
+        uuid entity_id
+        jsonb details
+        inet ip_address
+        timestamptz created_at
+    }
