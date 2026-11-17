@@ -11,6 +11,10 @@ Instructions for AI coding agents (Claude Code, Codex, Cursor, Aider…) working
 Skills live in `.agents/skills/<name>/SKILL.md`. Open the relevant ones before starting a
 task. For any UI task start with `.agents/skills/demo-ui-reference/SKILL.md`.
 
+`.claude/skills` is a symlink to `.agents/skills`, so Claude Code loads them as native
+skills (e.g. `/impeccable`, `/break-ui`). Edit skills only in `.agents/skills`. On Windows,
+enable Developer Mode and `git config core.symlinks true` before cloning so the link works.
+
 ## Project at a glance
 - `backend/` — Spring Boot 4.1, Java 21. Build and test with `./mvnw verify` (needs Docker).
 - `frontend/` — Next.js 16, React 19, Tailwind 4. `npm run lint && npm run build`.
