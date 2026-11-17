@@ -11,7 +11,8 @@ display, payments, reports). Stack:
 - **Database:** PostgreSQL 16
 - **Design source of truth:** `design/demo-ui/` (Figma-made prototype)
 
-Project rules in `CONTRIBUTING.md` and the SRS (`docs/srs/Serveflow_SRS.md`) always apply.
+Project rules in `CONTRIBUTING.md` and the SRS (`docs/srs/Serveflow_SRS.md`) always apply —
+see `.agents/rules/docs-first.md`: read the relevant `docs/` sections before any task.
 Where a skill's generic example conflicts with this stack or with `CONTRIBUTING.md`, follow
 the project.
 
