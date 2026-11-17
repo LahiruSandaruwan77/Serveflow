@@ -33,6 +33,21 @@ enable Developer Mode and `git config core.symlinks true` before cloning so the 
 - `design/demo-ui/` — Figma-made design prototype. Reference only; never imported by the app.
 - `docs/` — SRS, ERD, roadmap, database checks.
 
+## Backend module layout
+Each module is a package `lk.serveflow.<module>`:
+
+```text
+<module>/api        public: interfaces + records other modules may use
+<module>/event      public: events other modules may listen to
+<module>/internal/{controller,service,repository,model,dto,mapper,exception}   private to the module
+shared/{config,persistence,web,exception}   usable by every module; never imports from a module
+```
+
+- Other modules may import only `<module>.api` and `<module>.event`, never anything under
+  `<module>.internal`. Reference another module's data by ID, not a JPA relationship.
+- Entities and enums → `internal.model`; repositories → `internal.repository`.
+- Create a sub-package only when it has classes. Tests go in the package of the class they test.
+
 ## Hard rules
 - Work on a branch from `development`; never push to `main` or `development` directly.
 - Conventional Commits; PRs target `development`.
