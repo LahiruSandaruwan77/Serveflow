@@ -6,6 +6,8 @@ Multi-tenant restaurant management SaaS: QR ordering, POS, kitchen display, paym
 - Data model: [`docs/erd/erd.mmd`](docs/erd/erd.mmd) ([image](docs/erd/erd.png))
 - Plan: [`docs/ROADMAP.md`](docs/ROADMAP.md)
 - How we work: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- Design reference: [`design/demo-ui/`](design/demo-ui/) (Figma prototype — check here first for any UI)
+- AI agent rules and skills: [`AGENTS.md`](AGENTS.md), [`.agents/`](.agents/)
 
 ## Repository layout
 
@@ -32,6 +34,8 @@ serveflow/
 │       ├── features/        feature code (menu, orders, …)
 │       └── lib/api/         API client
 ├── docs/                    SRS, ERD, database checks, roadmap
+├── design/demo-ui/          Figma-made UI prototype (reference only, never imported by the app)
+├── .agents/                 AI agent rules and skills (.claude/skills is a symlink to .agents/skills)
 ├── docker-compose.yml       local PostgreSQL
 └── .github/                 CI, Dependabot, PR and issue templates
 ```
