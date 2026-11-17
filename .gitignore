@@ -32,3 +32,7 @@ design/demo-ui/dist/
 .agents/skills/.impeccable/
 .agents/skills/.aider-desk/
 .agents/skills/impeccable/scripts/bin/
+
+# Python bytecode
+__pycache__/
+*.pyc
