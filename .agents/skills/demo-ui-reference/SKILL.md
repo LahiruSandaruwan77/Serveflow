@@ -39,9 +39,9 @@ Demo UI look. If they conflict, Demo UI wins; raise the conflict in the PR.
 | `design/demo-ui/src/index.css` | Tokens (`:root`), base styles, component library CSS |
 | `design/demo-ui/src/dashboard.css` | Phase 2 dashboard layout and responsive rules |
 
-To view it: `cd design/demo-ui && npm install && npm run dev` (ignore the Figma Make notes
-in its `AGENTS.md` about a pre-running server). The app has a switcher: **Phase 1 ·
-Components** and **Phase 2 · Dashboard**.
+This copy in the repo is the **only** Demo UI to reference — not any folder outside the
+repo. To view it: `cd design/demo-ui && npm install && npm run dev` → http://localhost:5173.
+The app has a switcher: **Phase 1 · Components** and **Phase 2 · Dashboard**.
 
 Find a component quickly:
 
