@@ -34,6 +34,8 @@ serveflow/
 │       ├── features/        feature code (menu, orders, …)
 │       └── lib/api/         API client
 ├── docs/                    SRS, ERD, database checks, roadmap
+├── design/demo-ui/          Figma-made UI prototype (reference only, never imported by the app)
+├── .agents/                 AI agent rules and skills (.claude/skills is a symlink to .agents/skills)
 ├── docker-compose.yml       local PostgreSQL
 └── .github/                 CI, Dependabot, PR and issue templates
 ```
