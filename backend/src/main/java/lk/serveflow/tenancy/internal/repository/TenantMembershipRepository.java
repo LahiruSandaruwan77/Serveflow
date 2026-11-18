@@ -4,8 +4,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import lk.serveflow.tenancy.internal.model.MembershipStatus;
 import lk.serveflow.tenancy.internal.model.TenantMembership;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
 
 /**
  * Tenant-owned (ADR-01): finders take the tenant id from the resolved tenant context, never
@@ -32,4 +35,19 @@ public interface TenantMembershipRepository extends Repository<TenantMembership,
      * not scoped by tenant: the caller is the authenticated user, before a tenant is chosen.
      */
     List<TenantMembership> findAllByUserId(UUID userId);
+
+    /**
+     * The user's memberships with the given status, with tenant details, ordered by tenant name
+     * (FR-070, {@code GET /me}). Like {@link #findAllByUserId}, scoped by the authenticated user
+     * rather than a tenant. Tenants of every status are included, so the UI can explain a suspension.
+     */
+    @Query("""
+        select new lk.serveflow.tenancy.internal.repository.MembershipWithTenant(
+            m.id, t.id, t.name, t.slug, t.status, m.role, m.allBranches)
+        from TenantMembership m join Tenant t on t.id = m.tenantId
+        where m.userId = :userId and m.status = :status
+        order by lower(t.name), t.id
+        """)
+    List<MembershipWithTenant> findWithTenantByUserIdAndStatus(@Param("userId") UUID userId,
+                                                                @Param("status") MembershipStatus status);
 }

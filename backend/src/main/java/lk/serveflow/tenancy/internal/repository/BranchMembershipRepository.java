@@ -1,5 +1,6 @@
 package lk.serveflow.tenancy.internal.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,4 +19,11 @@ public interface BranchMembershipRepository extends Repository<BranchMembership,
     Optional<BranchMembership> findByTenantIdAndId(UUID tenantId, UUID id);
 
     List<BranchMembership> findAllByTenantIdAndMembershipId(UUID tenantId, UUID membershipId);
+
+    /**
+     * Branch assignments of several memberships at once ({@code GET /me}). Both id sets must come
+     * from the authenticated user's own memberships, never from request input.
+     */
+    List<BranchMembership> findAllByTenantIdInAndMembershipIdIn(Collection<UUID> tenantIds,
+                                                                Collection<UUID> membershipIds);
 }
