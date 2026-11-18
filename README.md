@@ -103,6 +103,8 @@ The home page shows an "API online" indicator once the frontend can reach the ba
 
 When run from `backend/`, Spring Boot also starts the Compose database automatically.
 
+`./mvnw spring-boot:run` uses the `dev` profile (`application-dev.yml`): a development-only JWT secret and a non-`Secure` refresh cookie so login works over `http://localhost`. Anywhere else, set `JWT_SECRET` to at least 32 random bytes (e.g. `openssl rand -base64 48`); the backend refuses to start without it.
+
 ## Testing
 
 ```bash
