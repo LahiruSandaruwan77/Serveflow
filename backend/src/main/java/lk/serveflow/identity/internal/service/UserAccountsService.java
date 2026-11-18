@@ -1,8 +1,13 @@
 package lk.serveflow.identity.internal.service;
 
+import java.util.Optional;
+import java.util.UUID;
+
 import lk.serveflow.identity.api.EmailTakenException;
 import lk.serveflow.identity.api.NewUser;
+import lk.serveflow.identity.api.UserAccountStatus;
 import lk.serveflow.identity.api.UserAccounts;
+import lk.serveflow.identity.api.UserPlatformRole;
 import lk.serveflow.identity.api.UserSummary;
 import lk.serveflow.identity.internal.model.User;
 import lk.serveflow.identity.internal.repository.UserRepository;
@@ -33,6 +38,12 @@ class UserAccountsService implements UserAccounts {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<UserSummary> findUser(UUID id) {
+        return users.findById(id).map(UserAccountsService::toSummary);
+    }
+
+    @Override
     public UserSummary createUser(NewUser newUser) {
         User user = new User(newUser.email(), passwordEncoder.encode(newUser.rawPassword()), newUser.fullName());
         user.setPhone(newUser.phone());
@@ -45,6 +56,13 @@ class UserAccountsService implements UserAccounts {
             }
             throw ex;
         }
-        return new UserSummary(user.getId(), user.getEmail(), user.getFullName());
+        return toSummary(user);
+    }
+
+    static UserSummary toSummary(User user) {
+        return new UserSummary(user.getId(), user.getEmail(), user.getFullName(),
+            UserAccountStatus.valueOf(user.getStatus().name()),
+            UserPlatformRole.valueOf(user.getPlatformRole().name()),
+            user.isMustChangePassword());
     }
 }
