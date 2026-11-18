@@ -33,7 +33,7 @@ import tools.jackson.databind.exc.UnrecognizedPropertyException;
  * Unexpected errors get a generic message plus a correlation id; details stay in the logs (NFR-013).
  *
  * <ul>
- *   <li>{@link ServeflowException} → its status and code.</li>
+ *   <li>{@link ServeflowException} → its status, code and headers (e.g. {@code Retry-After}).</li>
  *   <li>Bean Validation failures, unknown JSON fields and wrong JSON types → 400
  *       {@code VALIDATION_FAILED} with {@code errors}: field path → message
  *       (e.g. {@code "owner.email"}).</li>
@@ -54,7 +54,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> handleServeflow(ServeflowException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getDetail());
         problem.setProperty("code", ex.getCode());
-        return ResponseEntity.status(ex.getStatus()).body(problem);
+        return ResponseEntity.status(ex.getStatus()).headers(ex.getHeaders()).body(problem);
     }
 
     @ExceptionHandler(Exception.class)
