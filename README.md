@@ -86,7 +86,7 @@ Then configure the GitHub repository as described in [CONTRIBUTING.md → Reposi
 ## Running locally
 
 ```bash
-# Database
+# Database → localhost:5433 (not 5432, so it never clashes with a local PostgreSQL install)
 docker compose up -d
 
 # Backend → http://localhost:8080  (Swagger UI: /swagger-ui.html, health: /actuator/health)

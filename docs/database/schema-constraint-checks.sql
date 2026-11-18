@@ -1,6 +1,6 @@
 -- Serveflow schema constraint checks (psql script)
 -- Run against an EMPTY database after applying the Flyway migrations:
---   psql "postgresql://serveflow:serveflow@localhost:5432/serveflow_check" -f docs/database/schema-constraint-checks.sql
+--   psql "postgresql://serveflow:serveflow@localhost:5433/serveflow_check" -f docs/database/schema-constraint-checks.sql
 -- Everything before the "EXPECTED FAILURES" marker must succeed; all 11 statements after it must fail with ERROR.
 \set ON_ERROR_STOP 0
 -- seed two tenants

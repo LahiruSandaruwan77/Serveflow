@@ -2,7 +2,7 @@ spring:
   application:
     name: serveflow
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/serveflow}
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/serveflow}   # docker-compose.yml maps 5433 → 5432
     username: ${DB_USERNAME:serveflow}
     password: ${DB_PASSWORD:serveflow}
   jpa:
