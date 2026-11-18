@@ -40,7 +40,7 @@ Each module is a package `lk.serveflow.<module>`:
 <module>/api        public: interfaces + records other modules may use
 <module>/event      public: events other modules may listen to
 <module>/internal/{controller,service,repository,model,dto,mapper,exception}   private to the module
-shared/{config,persistence,web,exception}   usable by every module; never imports from a module
+shared/{config,persistence,web,exception,validation}   usable by every module; never imports from a module
 ```
 
 - Other modules may import only `<module>.api` and `<module>.event`, never anything under
