@@ -797,6 +797,22 @@ Interfaces are responsive and give clear feedback for success, validation failur
 | GET | `/public/orders/{publicToken}` | Track order |
 | GET/PATCH | `/platform/tenants`, `/platform/tenants/{id}/status` | Platform administration |
 
+**Error codes**
+
+Every error response is `application/problem+json` (ADR-13) with `type`, `title`, `status`, `detail`, `instance` and a stable `code`. Clients branch on `code`, never on `detail` text.
+
+| Code | HTTP status | When it happens |
+|---|---|---|
+| `VALIDATION_FAILED` | 400 | A field fails Bean Validation, a JSON value has the wrong type (e.g. text for a number), or the body contains a field the endpoint does not accept. The response has an `errors` object mapping each field path to a message, e.g. `{ "owner.email": "must be a well-formed email address", "branch.taxRate": "must be a number", "branch.email": "is not a known field" }`. |
+| `MALFORMED_REQUEST` | 400 | The body is missing or is not parseable JSON. No `errors` object. |
+| `EMAIL_TAKEN` | 409 | Registration (`POST /auth/register`) with an email that already exists, ignoring case and surrounding spaces. |
+| `INTERNAL_ERROR` | 500 | Any unexpected error. The response contains only a generic message and a `correlationId`; details are logged server-side (NFR-013). |
+| HTTP status name, e.g. `UNSUPPORTED_MEDIA_TYPE`, `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `NOT_FOUND` | 415, 405, 406, 404 … | Errors raised by the web framework before the request reaches an endpoint. The code is the upper-case HTTP status name. |
+
+**Unknown JSON fields are rejected on every endpoint** (`VALIDATION_FAILED`, NFR-007), so a client sending a field that is not in the contract finds out immediately instead of it being silently ignored.
+
+New modules add their own codes to this table (for example invalid order transitions, stale versions and business-rule violations).
+
 ### 5.3 WebSocket Interface
 
 - Endpoint `/ws` using STOMP. The access token is sent in the `CONNECT` frame and validated.

@@ -19,14 +19,14 @@ Goal: one request travels browser → API → database → back, with real auth 
  
 - [x] JPA entities for users, tenants, memberships, restaurants, branches (`ddl-auto: validate` passes) — #13
 - [ ] Module boundary test with Spring Modulith (other modules may import only `api` and `event`)
-- [ ] Register business (FR-009, UC-01) — creates user, tenant, OWNER membership, restaurant and branch in one transaction
+- [x] Register business (FR-009, UC-01) — creates user, tenant, OWNER membership, restaurant and branch in one transaction — #14
 - [ ] Login, refresh-token rotation, logout (FR-001, FR-002, FR-069; ADR-03)
 - [ ] `GET /me` with memberships; tenant switcher (FR-070)
 - [ ] Tenant-context filter for `/tenants/{tenantId}/**` and branch authorization helper (ADR-02, BR-004)
 - [ ] Branch list/create API and page
 - [ ] Frontend: login, register, dashboard shell, silent refresh on 401
 - [ ] API-level tenant-isolation test base class reused by every module
-- [ ] Problem-details error handling with validation errors
+- [x] Problem-details error handling with validation errors — #14
 ## M2 — Menu (A) and staff (B)
  
 Decide first: **AD-20** email provider for invitation and reset emails (links can be copied manually until then).
