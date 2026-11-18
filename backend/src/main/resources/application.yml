@@ -15,6 +15,9 @@ spring:
           time_zone: UTC          # ADR-07
   flyway:
     enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true   # reject unexpected fields (NFR-007)
   docker:
     compose:
       # Local dev: starts PostgreSQL from the repo-root compose file when running from backend/
