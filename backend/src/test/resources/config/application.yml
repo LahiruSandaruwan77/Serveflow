@@ -1,0 +1,8 @@
+# Test-only overrides. Spring Boot loads classpath:/config/application.yml on top of
+# classpath:/application.yml, and this file is only on the test classpath.
+serveflow:
+  auth:
+    # TEST-ONLY SECRET: publicly known, never used outside tests.
+    jwt-secret: test-only-insecure-jwt-secret-0123456789abcdef
+    # Kept true (the production default) so tests can assert the Secure cookie attribute.
+    cookie-secure: true

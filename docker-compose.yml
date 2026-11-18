@@ -10,7 +10,8 @@ services:
       POSTGRES_PASSWORD: serveflow
       TZ: UTC
     ports:
-      - "5432:5432"
+      # Host port 5433, so it never clashes with a locally installed PostgreSQL on 5432.
+      - "5433:5432"
     volumes:
       - serveflow-pgdata:/var/lib/postgresql/data
     healthcheck:

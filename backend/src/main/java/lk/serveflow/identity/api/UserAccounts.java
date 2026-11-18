@@ -1,5 +1,8 @@
 package lk.serveflow.identity.api;
 
+import java.util.Optional;
+import java.util.UUID;
+
 /**
  * Public entry point for other modules to look up and create login identities. Runs inside the
  * caller's transaction when there is one.
@@ -8,6 +11,9 @@ public interface UserAccounts {
 
     /** Whether a user with this email exists, ignoring case and surrounding whitespace. */
     boolean emailExists(String email);
+
+    /** The user with this id, whatever its status. */
+    Optional<UserSummary> findUser(UUID id);
 
     /**
      * Creates an active user. The password is hashed with the configured {@code PasswordEncoder}
