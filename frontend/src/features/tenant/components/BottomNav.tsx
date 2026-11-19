@@ -38,7 +38,13 @@ export function BottomNav({
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-20 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden",
+        // Mirror of the header curve: the canvas meets the white bar with rounded corners. A white
+        // strip sits above the bar and a canvas-coloured strip with rounded bottom corners over it.
+        "before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[var(--sf-dashboard-canvas-radius)] before:bg-white",
+        "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-full after:h-[var(--sf-dashboard-canvas-radius)] after:rounded-b-[var(--sf-dashboard-canvas-radius)] after:bg-canvas",
+      )}
     >
       <ul className="mx-auto flex h-16 max-w-2xl items-stretch px-1 sm:gap-2 sm:px-4">
         {bottomNavFor(role).map((item) => {

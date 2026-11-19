@@ -223,7 +223,7 @@ function ActiveShell({
           <main
             id="sf-main"
             tabIndex={-1}
-            className="min-h-[calc(100dvh-56px)] rounded-t-[var(--sf-dashboard-canvas-radius)] bg-canvas px-4 pb-[calc(env(safe-area-inset-bottom)+6rem)] pt-5 lg:pb-16 outline-none sm:min-h-[calc(100dvh-64px)] sm:px-6 sm:pt-7 lg:min-h-[calc(100dvh-72px)] lg:rounded-tr-none lg:px-8 lg:pt-8"
+            className="min-h-[calc(100dvh-56px)] rounded-t-[var(--sf-dashboard-canvas-radius)] bg-canvas px-4 pb-[calc(env(safe-area-inset-bottom)+7.5rem)] pt-5 lg:pb-16 outline-none sm:min-h-[calc(100dvh-64px)] sm:px-6 sm:pt-7 lg:min-h-[calc(100dvh-72px)] lg:rounded-tr-none lg:px-8 lg:pt-8"
           >
             <div className="mx-auto w-full max-w-[1240px]">
               {me.mustChangePassword && <MustChangePasswordNotice className="mb-5" />}

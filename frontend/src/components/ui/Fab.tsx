@@ -10,7 +10,7 @@ import { Icon, type IconName } from "./Icon";
 
 /**
  * Floating primary action for phones and tablets (below 1024px): bottom right, where the thumb
- * rests, just above the bottom navigation bar (64px) and the home bar. Desktop shows the same action in the page header instead.
+ * rests, above the bottom navigation bar (64px plus its 30px curve) and the home bar. Desktop shows the same action in the page header instead.
  * New, follows the Demo UI primary `.ds-button` (gradient, 14px label) as a pill.
  *
  * Portalled to <body> so a transformed ancestor (the page enter animation) can't capture
@@ -31,7 +31,7 @@ export function Fab({
       {...props}
       className={buttonClasses({
         className: cn(
-          "fixed bottom-[calc(env(safe-area-inset-bottom)+5rem)] right-4 z-20 min-h-14 rounded-full pl-5 pr-6 text-[15px] sm:right-6 lg:hidden",
+          "fixed bottom-[calc(env(safe-area-inset-bottom)+6.25rem)] right-4 z-20 min-h-14 rounded-full pl-5 pr-6 text-[15px] sm:right-6 lg:hidden",
           "shadow-[0_10px_24px_rgba(37,99,235,0.32)]",
           // Rises in once after the page; transform + opacity only.
           "starting:translate-y-4 starting:opacity-0",
