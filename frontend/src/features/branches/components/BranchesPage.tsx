@@ -154,12 +154,12 @@ function BranchList({
       {/* Phones and small tablets: one grouped list, two lines per branch (address is in the table). */}
       <ul className="divide-y divide-[#edf2f7] md:hidden">
         {branches.map((b) => (
-          <li key={b.id} className={cn("px-4 py-4", b.id === highlight && "bg-[#f8fbff]")}>
+          <li key={b.id} className={cn("px-4 py-5", b.id === highlight && "bg-[#f8fbff]")}>
             <div className="flex items-center justify-between gap-3">
               <p className="min-w-0 truncate text-[17px] font-semibold tracking-[-0.01em] text-ink">{b.name}</p>
               <BranchStatus status={b.status} />
             </div>
-            <p className="mt-1.5 truncate text-[15px] tabular-nums text-muted">
+            <p className="mt-2.5 truncate text-[15px] tabular-nums text-muted">
               {b.code}
               {showRestaurant && ` · ${restaurantName(b.restaurantId)}`}
               {` · Service ${formatRate(b.serviceChargeRate)} · Tax ${formatRate(b.taxRate)}`}
