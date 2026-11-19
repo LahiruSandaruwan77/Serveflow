@@ -49,10 +49,7 @@ export function DashboardHome() {
 
   return (
     <>
-      <PageHeader
-        title={`Welcome, ${firstName}`}
-        titleOnMobile
-      />
+      <PageHeader title={`Welcome, ${firstName}`} />
 
       {manages ? (
         <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">

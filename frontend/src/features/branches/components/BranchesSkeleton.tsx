@@ -3,14 +3,13 @@ import { Skeleton } from "@/components/ui/Skeleton";
 /**
  * Loading state for the branches list, shaped like the real page: card rows on phones, the data
  * table from 768px. New, follows design/demo-ui `.table-skeleton` and `.card-skeleton`.
- * `withHeader` adds the page title and "Add branch" button (when the whole page is loading).
+ * `withHeader` adds the "Add branch" button (when the whole page is loading).
  */
 export function BranchesSkeleton({ withHeader = false }: { withHeader?: boolean }) {
   return (
     <div role="status" aria-label="Loading branches">
       {withHeader && (
-        <div className="mb-5 hidden items-end justify-between desk:flex">
-          <Skeleton className="h-8 w-40 rounded-lg" />
+        <div className="mb-5 hidden justify-end desk:flex">
           <Skeleton className="h-11 w-36 rounded-control" />
         </div>
       )}
