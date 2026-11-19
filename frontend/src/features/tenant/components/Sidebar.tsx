@@ -11,6 +11,7 @@ import { membershipScope } from "@/features/auth/components/WorkspacePicker";
 import { roleLabels, type Me, type Membership } from "@/features/auth/types";
 import { cn } from "@/lib/cn";
 import { initials } from "@/lib/initials";
+import { useActiveIndicator } from "@/lib/motion/useActiveIndicator";
 import { usePresence } from "@/lib/motion/usePresence";
 
 import { navFor } from "../navigation";
@@ -38,6 +39,12 @@ export function Sidebar({
   const pathname = usePathname();
   const base = `/t/${tenantId}`;
   const groups = navFor(membership.role);
+  const navRef = useRef<HTMLElement>(null);
+  // One highlight that slides to the active page instead of each link switching on/off.
+  const { indicatorRef, moveTo } = useActiveIndicator<HTMLElement, HTMLSpanElement>(navRef, 'a[aria-current="page"]', [
+    pathname,
+    hideOnMobile.join(),
+  ]);
 
   return (
     <div className="flex h-full flex-col bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+1.25rem)]">
@@ -56,7 +63,12 @@ export function Sidebar({
         Phones and tablets ("More" drawer): only working pages that are not already in the bottom
         bar, no group headings. Desktop keeps the full Demo UI navigation with "Soon" items.
       */}
-      <nav aria-label="Main" className="-mx-1 mt-5 flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden overscroll-contain px-1 touch-pan-y [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-4 desk:gap-5">
+      <nav ref={navRef} aria-label="Main" className="relative -mx-1 mt-5 flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden overscroll-contain px-1 touch-pan-y [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-4 desk:gap-5">
+        <span
+          ref={indicatorRef}
+          aria-hidden
+          className="pointer-events-none absolute left-1 right-1 top-0 rounded-[10px] bg-sf-gradient opacity-0 shadow-[0_6px_12px_rgba(37,99,235,0.17)] transition-[transform,height] duration-[var(--sf-duration-rail)] ease-sf-drawer"
+        />
         {groups.map((group) => (
           <div
             key={group.label}
@@ -89,14 +101,18 @@ export function Sidebar({
                   <li key={item.label} className={hideOnMobile.includes(item.label) ? "compact:hidden" : undefined}>
                     <Link
                       href={href}
-                      onClick={onNavigate}
+                      onClick={(event) => {
+                        moveTo(event.currentTarget);
+                        onNavigate?.();
+                      }}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex min-h-10 items-center gap-3 overflow-hidden rounded-[10px] px-3 text-sm font-medium pointer-coarse:min-h-11 desk:px-[15px]",
-                        "transition-[background-color,color,transform] duration-[var(--sf-duration-press)] ease-sf-out active:scale-[0.98]",
+                        "relative flex min-h-10 items-center gap-3 overflow-hidden rounded-[10px] px-3 text-sm font-medium pointer-coarse:min-h-11 desk:px-[15px]",
+                        // Text colour crossfades in step with the sliding highlight (same duration).
+                        "[transition:color_var(--sf-duration-rail)_var(--sf-ease-drawer),background-color_var(--sf-duration-press)_var(--sf-ease-out),transform_var(--sf-duration-press)_var(--sf-ease-out)] active:scale-[0.98]",
                         "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30",
                         active
-                          ? "min-h-11 bg-sf-gradient text-white shadow-[0_6px_12px_rgba(37,99,235,0.17)]"
+                          ? "text-white"
                           : "text-muted hover:bg-brand-subtle hover:text-brand",
                       )}
                     >
