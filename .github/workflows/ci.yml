@@ -46,5 +46,7 @@ jobs:
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
       - name: Lint
         run: npm run lint
+      - name: Unit tests
+        run: npm test
       - name: Build (includes type checking)
         run: npm run build
