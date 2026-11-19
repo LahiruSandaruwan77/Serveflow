@@ -12,7 +12,7 @@ import { cn } from "@/lib/cn";
 import { bottomNavFor } from "../navigation";
 
 /**
- * Bottom navigation for phones and tablets (below 1024px), where the thumb rests. Up to four pages
+ * Bottom navigation for phones and tablets (in the phone/tablet shell), where the thumb rests. Up to four pages
  * from `bottomNavFor`, then "More", which opens the drawer from the right. New, follows the Demo UI
  * sidebar link states (brand-subtle highlight, brand text) and `--sf-*` tokens.
  *
@@ -39,7 +39,7 @@ export function BottomNav({
     <nav
       aria-label="Primary"
       className={cn(
-        "fixed inset-x-0 bottom-0 z-20 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden",
+        "fixed inset-x-0 bottom-0 z-20 bg-white pb-[env(safe-area-inset-bottom)] desk:hidden",
         // Mirror of the header curve: the canvas meets the white bar with rounded corners. A white
         // strip sits above the bar and a canvas-coloured strip with rounded bottom corners over it.
         "before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[var(--sf-dashboard-canvas-radius)] before:bg-white",

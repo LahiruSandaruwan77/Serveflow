@@ -8,7 +8,7 @@ import { initials } from "@/lib/initials";
 
 /**
  * Top bar ported from design/demo-ui `DashboardHeader` (`.dashboard-header`): breadcrumb and page
- * title, one tenant · scope pill, avatar. Below 1024px navigation lives in the bottom bar
+ * title, one tenant · scope pill, avatar. In the phone/tablet shell navigation lives in the bottom bar
  * (BottomNav), so the left side shows the logo mark and the page name (no menu button). The pill hides below 768px.
  */
 export function Header({
@@ -23,21 +23,21 @@ export function Header({
   return (
     // Solid white (no backdrop blur: it repaints on every scroll frame on low-end phones). The
     // safe-area padding keeps it clear of the status bar when installed as an app.
-    <header className="sticky top-0 z-20 box-content flex h-14 items-center justify-between gap-3 bg-white px-4 pt-[env(safe-area-inset-top)] sm:h-16 sm:px-5 lg:h-[72px] lg:px-8">
+    <header className="sticky top-0 z-20 box-content flex h-14 items-center justify-between gap-3 bg-white px-4 pt-[env(safe-area-inset-top)] sm:h-16 sm:px-5 desk:h-[72px] desk:px-8">
       <div className="flex min-w-0 items-center gap-3">
         {/* Phones and tablets: the logo mark (links home) and the page name. */}
         <Link
           href={`/t/${membership.tenantId}`}
           aria-label="Serveflow dashboard"
-          className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 lg:hidden"
+          className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 desk:hidden"
         >
           <Logo markOnly />
         </Link>
         <div className="flex min-w-0 flex-col">
-          <small className="hidden truncate text-xs text-[#94a3b8] lg:block">
+          <small className="hidden truncate text-xs text-[#94a3b8] desk:block">
             {membership.tenantName} / {title}
           </small>
-          <b className="truncate text-[17px] font-bold tracking-[-0.015em] text-ink lg:text-lg">{title}</b>
+          <b className="truncate text-[17px] font-bold tracking-[-0.015em] text-ink desk:text-lg">{title}</b>
         </div>
       </div>
 

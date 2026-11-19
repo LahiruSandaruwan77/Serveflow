@@ -74,7 +74,7 @@ export function BranchesPage() {
         actions={
           isOwner && (
             // Desktop: in the header. Phones and tablets use the floating button below.
-            <Button icon="plus" onClick={openDialog} disabled={!canAdd} className="max-lg:hidden">
+            <Button icon="plus" onClick={openDialog} disabled={!canAdd} className="compact:hidden">
               Add branch
             </Button>
           )
@@ -145,7 +145,7 @@ function BranchList({
   const showRestaurant = restaurants.length > 1;
 
   return (
-    <section aria-label="Branches" className="max-lg:mb-24 overflow-hidden rounded-[14px] border border-line bg-white shadow-card">
+    <section aria-label="Branches" className="compact:mb-24 overflow-hidden rounded-[14px] border border-line bg-white shadow-card">
       {/* Phones and small tablets: one card per branch. */}
       <ul className="divide-y divide-[#edf2f7] md:hidden">
         {branches.map((b) => (

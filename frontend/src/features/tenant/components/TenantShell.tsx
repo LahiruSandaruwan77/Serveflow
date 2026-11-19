@@ -42,7 +42,8 @@ const TENANT_ERRORS: Record<string, Blocked> = {
   MEMBERSHIP_INACTIVE: "inactive",
 };
 
-const DESKTOP = "(min-width: 1024px)";
+/** Same as the `desk:` variant in globals.css. */
+const DESKTOP = "(min-width: 1280px), (min-width: 1024px) and (pointer: fine)";
 function useIsDesktop(): boolean {
   return useSyncExternalStore(
     (onChange) => {
@@ -171,7 +172,7 @@ function ActiveShell({
         Skip to content
       </a>
       <div className="min-h-dvh bg-white">
-        {/* Scrim: always mounted below 1024px so it can fade out as well as in (opacity only; no
+        {/* Scrim: always mounted in the phone/tablet shell so it can fade out as well as in (opacity only; no
             backdrop blur, which is costly on low-end phones). */}
         {!isDesktop && (
           <div
@@ -190,11 +191,11 @@ function ActiveShell({
           inert={!isDesktop && !drawerOpen}
           {...swipe}
           className={cn(
-            // Below 1024px: the "More" drawer, sliding in from the right (next to the More button).
-            // From 1024px: the static left sidebar.
+            // In the phone/tablet shell: the "More" drawer, sliding in from the right (next to the More button).
+            // In the desktop shell: the static left sidebar.
             "fixed inset-y-0 right-0 z-40 w-[min(86vw,320px)] overflow-hidden overscroll-contain rounded-l-[24px] transition-transform duration-[var(--sf-duration-sheet)] ease-sf-drawer",
-            "lg:left-0 lg:right-auto lg:w-[var(--sf-dashboard-sidebar-width)] lg:translate-x-0 lg:rounded-none lg:transition-none",
-            "touch-pan-y lg:touch-auto",
+            "desk:left-0 desk:right-auto desk:w-[var(--sf-dashboard-sidebar-width)] desk:translate-x-0 desk:rounded-none desk:transition-none",
+            "touch-pan-y desk:touch-auto",
             drawerOpen ? "translate-x-0 shadow-[0_20px_50px_rgba(15,23,42,0.25)]" : "translate-x-full",
           )}
         >
@@ -218,12 +219,12 @@ function ActiveShell({
           />
         </aside>
 
-        <div className="lg:pl-[var(--sf-dashboard-sidebar-width)]">
+        <div className="desk:pl-[var(--sf-dashboard-sidebar-width)]">
           <Header title={title} membership={membership} me={me} />
           <main
             id="sf-main"
             tabIndex={-1}
-            className="min-h-[calc(100dvh-56px)] rounded-t-[var(--sf-dashboard-canvas-radius)] bg-canvas px-4 pb-[calc(env(safe-area-inset-bottom)+7.5rem)] pt-5 lg:pb-16 outline-none sm:min-h-[calc(100dvh-64px)] sm:px-6 sm:pt-7 lg:min-h-[calc(100dvh-72px)] lg:rounded-tr-none lg:px-8 lg:pt-8"
+            className="min-h-[calc(100dvh-56px)] rounded-t-[var(--sf-dashboard-canvas-radius)] bg-canvas px-4 pb-[calc(env(safe-area-inset-bottom)+7.5rem)] pt-5 desk:pb-16 outline-none sm:min-h-[calc(100dvh-64px)] sm:px-6 sm:pt-7 desk:min-h-[calc(100dvh-72px)] desk:rounded-tr-none desk:px-8 desk:pt-8"
           >
             <div className="mx-auto w-full max-w-[1240px]">
               {me.mustChangePassword && <MustChangePasswordNotice className="mb-5" />}
@@ -248,18 +249,18 @@ function ActiveShell({
 function ShellLoading() {
   return (
     <div className="min-h-dvh bg-white" role="status" aria-label="Loading your dashboard">
-      <div className="fixed inset-y-0 left-0 hidden w-[var(--sf-dashboard-sidebar-width)] flex-col gap-3 px-4 pt-5 lg:flex">
+      <div className="fixed inset-y-0 left-0 hidden w-[var(--sf-dashboard-sidebar-width)] flex-col gap-3 px-4 pt-5 desk:flex">
         <Skeleton className="h-8 w-32" />
         <Skeleton className="mt-3 h-14 w-full rounded-xl" />
         {Array.from({ length: 6 }, (_, i) => (
           <Skeleton key={i} className="h-9 w-full" />
         ))}
       </div>
-      <div className="lg:pl-[var(--sf-dashboard-sidebar-width)]">
-        <div className="flex h-14 items-center px-4 sm:h-16 lg:h-[72px] lg:px-8">
+      <div className="desk:pl-[var(--sf-dashboard-sidebar-width)]">
+        <div className="flex h-14 items-center px-4 sm:h-16 desk:h-[72px] desk:px-8">
           <Skeleton className="h-6 w-40" />
         </div>
-        <div className="min-h-[calc(100dvh-72px)] rounded-t-[30px] bg-canvas p-5 lg:rounded-tr-none lg:p-8">
+        <div className="min-h-[calc(100dvh-72px)] rounded-t-[30px] bg-canvas p-5 desk:rounded-tr-none desk:p-8">
           <div className="grid gap-3 sm:grid-cols-3">
             <Skeleton className="h-24 rounded-2xl" />
             <Skeleton className="h-24 rounded-2xl" />

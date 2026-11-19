@@ -30,7 +30,7 @@ export function Sidebar({
   tenantId: string;
   membership: Membership;
   me: Me;
-  /** Labels already in the bottom bar: left out of the "More" drawer below 1024px. */
+  /** Labels already in the bottom bar: left out of the "More" drawer in the phone/tablet shell. */
   hideOnMobile?: string[];
   onNavigate?: () => void;
   onLogout: () => void;
@@ -56,20 +56,20 @@ export function Sidebar({
         Phones and tablets ("More" drawer): only working pages that are not already in the bottom
         bar, no group headings. Desktop keeps the full Demo UI navigation with "Soon" items.
       */}
-      <nav aria-label="Main" className="-mx-1 mt-5 flex flex-1 flex-col gap-1 overflow-y-auto px-1 pb-4 lg:gap-5">
+      <nav aria-label="Main" className="-mx-1 mt-5 flex flex-1 flex-col gap-1 overflow-y-auto px-1 pb-4 desk:gap-5">
         {groups.map((group) => (
           <div
             key={group.label}
-            className={cn("flex flex-col gap-1 lg:gap-0.5", group.items.every((i) => i.path === undefined || hideOnMobile.includes(i.label)) && "max-lg:hidden")}
+            className={cn("flex flex-col gap-1 desk:gap-0.5", group.items.every((i) => i.path === undefined || hideOnMobile.includes(i.label)) && "compact:hidden")}
           >
-            <p className="px-3 pb-1.5 text-[11px] font-extrabold uppercase tracking-[0.07em] text-[#94a3b8] max-lg:hidden">
+            <p className="px-3 pb-1.5 text-[11px] font-extrabold uppercase tracking-[0.07em] text-[#94a3b8] compact:hidden">
               {group.label}
             </p>
             <ul className="flex flex-col gap-0.5">
               {group.items.map((item) => {
                 if (item.path === undefined) {
                   return (
-                    <li key={item.label} className="max-lg:hidden">
+                    <li key={item.label} className="compact:hidden">
                       <span
                         aria-disabled="true"
                         className="flex min-h-10 cursor-default items-center gap-3 rounded-[10px] px-3 text-sm text-[#94a3b8] pointer-coarse:min-h-11"
@@ -86,7 +86,7 @@ export function Sidebar({
                 const href = `${base}${item.path}`;
                 const active = item.path === "" ? pathname === base : pathname.startsWith(href);
                 return (
-                  <li key={item.label} className={hideOnMobile.includes(item.label) ? "max-lg:hidden" : undefined}>
+                  <li key={item.label} className={hideOnMobile.includes(item.label) ? "compact:hidden" : undefined}>
                     <Link
                       href={href}
                       onClick={onNavigate}

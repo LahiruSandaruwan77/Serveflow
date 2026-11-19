@@ -48,6 +48,23 @@
   --sf-duration-page: 240ms;
 }
 
+/*
+ * Shell breakpoints. `desk:` = desktop shell (static left sidebar, no bottom bar): 1280px and up, or
+ * a mouse from 1024px. `compact:` = the exact opposite, the phone/tablet shell with the bottom bar,
+ * which large touch tablets (e.g. a 13" iPad in portrait, 1024-1279px) keep. Keep both in sync with
+ * DESKTOP in TenantShell.tsx.
+ */
+@custom-variant desk {
+  @media (min-width: 80rem), (min-width: 64rem) and (pointer: fine) {
+    @slot;
+  }
+}
+@custom-variant compact {
+  @media (max-width: 63.98rem), (max-width: 79.98rem) and (pointer: coarse), (max-width: 79.98rem) and (pointer: none) {
+    @slot;
+  }
+}
+
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
