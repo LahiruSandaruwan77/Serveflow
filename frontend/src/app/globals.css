@@ -78,6 +78,31 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * Browser autofill paints its own pale background inside the input, which shows as a box inside
+ * our field (very visible on the dark AUTH-01 login card). Keep the field's own colours instead.
+ */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--sf-text-primary);
+  caret-color: var(--sf-text-primary);
+  box-shadow: 0 0 0 1000px var(--sf-autofill-bg, #ffffff) inset;
+  transition: background-color 9999s ease-out 0s;
+}
+input[data-appearance="dark"] {
+  --sf-autofill-bg: #16243a;
+}
+input[data-appearance="dark"]:-webkit-autofill,
+input[data-appearance="dark"]:-webkit-autofill:hover,
+input[data-appearance="dark"]:-webkit-autofill:focus {
+  -webkit-text-fill-color: #e2e8f0;
+  caret-color: #e2e8f0;
+}
+input:autofill {
+  background-color: var(--sf-autofill-bg, #ffffff);
+}
+
 @keyframes sf-pop {
   from {
     opacity: 0;

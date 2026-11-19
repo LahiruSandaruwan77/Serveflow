@@ -147,6 +147,7 @@ export function TextField({
         <input
           ref={ref}
           id={fieldId}
+          data-appearance={appearance}
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy(fieldId, error, helper)}
