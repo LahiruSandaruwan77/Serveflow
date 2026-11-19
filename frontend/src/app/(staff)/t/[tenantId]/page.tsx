@@ -1,10 +1,10 @@
-import { Placeholder } from "@/components/system/Placeholder";
+import type { Metadata } from "next";
 
-export default async function DashboardPage({ params }: { params: Promise<{ tenantId: string }> }) {
-  const { tenantId } = await params;
-  return (
-    <Placeholder title="Dashboard" requirements="FR-061">
-      Tenant: <code>{tenantId}</code>
-    </Placeholder>
-  );
+import { DashboardHome } from "@/features/tenant/components/DashboardHome";
+
+export const metadata: Metadata = { title: "Dashboard" };
+
+/** UC-01 next steps; FR-061 dashboard widgets come with orders. */
+export default function DashboardPage() {
+  return <DashboardHome />;
 }

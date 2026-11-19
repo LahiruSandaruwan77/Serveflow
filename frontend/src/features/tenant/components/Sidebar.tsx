@@ -1,0 +1,235 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { Icon } from "@/components/ui/Icon";
+import { Logo } from "@/components/ui/Logo";
+import { membershipScope } from "@/features/auth/components/WorkspacePicker";
+import { roleLabels, type Me, type Membership } from "@/features/auth/types";
+import { cn } from "@/lib/cn";
+import { initials } from "@/lib/initials";
+
+import { navFor } from "../navigation";
+
+/**
+ * Dashboard sidebar ported from design/demo-ui `DashboardSidebar` (`.dashboard-sidebar`):
+ * logo, active-tenant switcher (`.dash-tenant`), grouped navigation and the user footer.
+ */
+export function Sidebar({
+  tenantId,
+  membership,
+  me,
+  onNavigate,
+  onLogout,
+}: {
+  tenantId: string;
+  membership: Membership;
+  me: Me;
+  onNavigate?: () => void;
+  onLogout: () => void;
+}) {
+  const pathname = usePathname();
+  const base = `/t/${tenantId}`;
+  const groups = navFor(membership.role);
+
+  return (
+    <div className="flex h-full flex-col bg-white px-4 pb-4 pt-5">
+      <Link
+        href={base}
+        onClick={onNavigate}
+        className="mb-5 self-start rounded-lg px-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30"
+        aria-label="Serveflow dashboard"
+      >
+        <Logo className="origin-left scale-[0.86]" />
+      </Link>
+
+      <TenantSwitcher me={me} membership={membership} onNavigate={onNavigate} />
+
+      <nav aria-label="Main" className="-mx-1 mt-5 flex flex-1 flex-col gap-5 overflow-y-auto px-1 pb-4">
+        {groups.map((group) => (
+          <div key={group.label} className="flex flex-col gap-0.5">
+            <p className="px-3 pb-1.5 text-[11px] font-extrabold uppercase tracking-[0.07em] text-[#94a3b8]">
+              {group.label}
+            </p>
+            <ul className="flex flex-col gap-0.5">
+              {group.items.map((item) => {
+                if (item.path === undefined) {
+                  return (
+                    <li key={item.label}>
+                      <span
+                        aria-disabled="true"
+                        className="flex min-h-10 cursor-default items-center gap-3 rounded-[10px] px-3 text-sm text-[#94a3b8]"
+                      >
+                        <Icon name={item.icon} size={17} />
+                        <span className="flex-1 truncate">{item.label}</span>
+                        <em className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-bold not-italic uppercase tracking-wide text-[#94a3b8]">
+                          Soon
+                        </em>
+                      </span>
+                    </li>
+                  );
+                }
+                const href = `${base}${item.path}`;
+                const active = item.path === "" ? pathname === base : pathname.startsWith(href);
+                return (
+                  <li key={item.label}>
+                    <Link
+                      href={href}
+                      onClick={onNavigate}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-sm font-medium transition-colors duration-150",
+                        "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30",
+                        active
+                          ? "min-h-11 bg-sf-gradient text-white shadow-[0_6px_12px_rgba(37,99,235,0.17)]"
+                          : "text-muted hover:bg-brand-subtle hover:text-brand",
+                      )}
+                    >
+                      <Icon name={item.icon} size={17} />
+                      <span className="flex-1 truncate">{item.label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      <footer className="flex items-center gap-3 border-t border-line px-1 pt-4">
+        <i className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-soft text-[13px] font-extrabold not-italic text-brand">
+          {initials(me.fullName)}
+        </i>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <b className="truncate text-sm font-semibold text-ink">{me.fullName}</b>
+          <small className="text-xs uppercase tracking-wide text-[#94a3b8]">{roleLabels[membership.role]}</small>
+        </span>
+        <button
+          type="button"
+          onClick={onLogout}
+          className="grid h-10 w-10 place-items-center rounded-[10px] text-muted transition-colors hover:bg-[#fef2f2] hover:text-error focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30"
+          aria-label="Log out"
+          title="Log out"
+        >
+          <Icon name="logout" size={18} />
+        </button>
+      </footer>
+    </div>
+  );
+}
+
+/** `.dash-tenant`: shows the active tenant; with several memberships it opens a switcher (FR-070). */
+function TenantSwitcher({
+  me,
+  membership,
+  onNavigate,
+}: {
+  me: Me;
+  membership: Membership;
+  onNavigate?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const others = me.memberships.filter((m) => m.tenantId !== membership.tenantId);
+  const canSwitch = others.length > 0;
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const body = (
+    <>
+      <i className="grid h-9 w-9 shrink-0 place-items-center rounded-[9px] bg-brand-soft text-xs font-extrabold not-italic text-brand">
+        {initials(membership.tenantName)}
+      </i>
+      <span className="flex min-w-0 flex-1 flex-col text-left">
+        <small className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#94a3b8]">Active tenant</small>
+        <b className="truncate text-sm font-semibold text-ink">{membership.tenantName}</b>
+      </span>
+    </>
+  );
+  const box = "flex min-h-14 w-full items-center gap-2.5 rounded-xl border border-line bg-[#f8fbff] p-2";
+
+  if (!canSwitch) return <div className={box}>{body}</div>;
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+        className={cn(
+          box,
+          "transition-colors hover:border-[#93c5fd] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30",
+        )}
+      >
+        {body}
+        <span className="sr-only">Switch tenant</span>
+        <Icon
+          name="chevronDown"
+          size={16}
+          className={cn("text-[#94a3b8] transition-transform duration-200", open && "rotate-180")}
+        />
+      </button>
+      {open && (
+        <div
+          id={panelId}
+          className="absolute inset-x-0 top-full z-30 mt-2 origin-top animate-[sf-pop_140ms_ease-out] rounded-xl border border-line bg-white p-1.5 shadow-[0_16px_40px_rgba(15,23,42,0.14)]"
+        >
+          <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-extrabold uppercase tracking-[0.07em] text-[#94a3b8]">
+            Switch workspace
+          </p>
+          <ul>
+            {me.memberships.map((m) => {
+              const current = m.tenantId === membership.tenantId;
+              return (
+                <li key={m.tenantId}>
+                  <Link
+                    href={`/t/${m.tenantId}`}
+                    aria-current={current ? "page" : undefined}
+                    onClick={() => {
+                      setOpen(false);
+                      onNavigate?.();
+                    }}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30",
+                      current ? "bg-brand-subtle" : "hover:bg-surface-2",
+                    )}
+                  >
+                    <i className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-[11px] font-extrabold not-italic text-brand">
+                      {initials(m.tenantName)}
+                    </i>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <b className="truncate text-sm font-semibold text-ink">{m.tenantName}</b>
+                      <small className="text-xs text-muted">
+                        {roleLabels[m.role]} · {m.tenantStatus === "SUSPENDED" ? "Suspended" : membershipScope(m)}
+                      </small>
+                    </span>
+                    {current && <Icon name="check" size={16} className="text-brand" />}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

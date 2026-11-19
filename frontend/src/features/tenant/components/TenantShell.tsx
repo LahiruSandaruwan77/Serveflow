@@ -1,0 +1,333 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+
+import { usePathname, useRouter } from "next/navigation";
+
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { Logo } from "@/components/ui/Logo";
+import { Skeleton, StateCard } from "@/components/ui/StateCard";
+import { useAuth } from "@/features/auth/AuthProvider";
+import { MustChangePasswordNotice } from "@/features/auth/components/MustChangePasswordNotice";
+import type { Me, Membership } from "@/features/auth/types";
+import { ApiError } from "@/lib/api/client";
+import { cn } from "@/lib/cn";
+
+import { pageTitle } from "../navigation";
+import { TenantContext, type TenantContextValue } from "../TenantContext";
+import { Header } from "./Header";
+import { Sidebar } from "./Sidebar";
+
+/*
+ * Restaurant dashboard shell for /t/{tenantId} (issue #17, ADR-02, BR-031, FR-070, NFR-019).
+ * Follows design/demo-ui's "Unified Dashboard Shell" rule: one white sidebar + header surface,
+ * the canvas with a 30px top-left corner on desktop and both top corners on tablet/mobile.
+ */
+
+type Blocked = "not-found" | "suspended" | "inactive";
+
+const TENANT_ERRORS: Record<string, Blocked> = {
+  TENANT_NOT_FOUND: "not-found",
+  TENANT_SUSPENDED: "suspended",
+  MEMBERSHIP_INACTIVE: "inactive",
+};
+
+const DESKTOP = "(min-width: 1024px)";
+function useIsDesktop(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(DESKTOP);
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(DESKTOP).matches,
+    () => true,
+  );
+}
+
+export function TenantShell({ tenantId, children }: { tenantId: string; children: ReactNode }) {
+  const { status, me, logout, retry } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // No session: go to login and come back here afterwards.
+  useEffect(() => {
+    if (status === "anonymous") router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+  }, [status, pathname, router]);
+
+  if (status === "loading" || status === "anonymous") return <ShellLoading />;
+  if (status === "unavailable" || !me) {
+    return (
+      <BlockedPage>
+        <StateCard
+          icon="alert"
+          tone="error"
+          title="Serveflow couldn't be reached"
+          headingLevel={1}
+          actions={
+            <Button variant="outline" icon="refresh" onClick={retry}>
+              Try again
+            </Button>
+          }
+        >
+          We couldn&apos;t load your account. Check your connection and try again. Your data has not
+          been changed.
+        </StateCard>
+      </BlockedPage>
+    );
+  }
+
+  const membership = me.memberships.find((m) => m.tenantId === tenantId);
+  if (!membership) return <TenantBlocked kind="not-found" me={me} tenantId={tenantId} onLogout={logout} />;
+  if (membership.tenantStatus === "SUSPENDED") {
+    return <TenantBlocked kind="suspended" me={me} tenantId={tenantId} onLogout={logout} />;
+  }
+
+  return (
+    <ActiveShell key={tenantId} tenantId={tenantId} membership={membership} me={me} onLogout={logout}>
+      {children}
+    </ActiveShell>
+  );
+}
+
+function ActiveShell({
+  tenantId,
+  membership,
+  me,
+  onLogout,
+  children,
+}: {
+  tenantId: string;
+  membership: Membership;
+  me: Me;
+  onLogout: () => Promise<void>;
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  const isDesktop = useIsDesktop();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [blocked, setBlocked] = useState<Blocked | null>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
+  const drawerVisible = drawerOpen && !isDesktop;
+
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+
+  // Drawer: Escape closes it, focus moves in on open and back to the menu button on close,
+  // and the page behind does not scroll.
+  useEffect(() => {
+    if (!drawerVisible) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    drawerRef.current?.querySelector<HTMLElement>("a, button")?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDrawerOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    const menuButton = menuButtonRef.current;
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKey);
+      menuButton?.focus();
+    };
+  }, [drawerVisible]);
+
+  const reportTenantError = useCallback((error: unknown) => {
+    const kind = error instanceof ApiError && error.code ? TENANT_ERRORS[error.code] : undefined;
+    if (kind) setBlocked(kind);
+    return Boolean(kind);
+  }, []);
+
+  const context = useMemo<TenantContextValue>(
+    () => ({ tenantId, membership, me, isOwner: membership.role === "OWNER", reportTenantError }),
+    [tenantId, membership, me, reportTenantError],
+  );
+
+  if (blocked) return <TenantBlocked kind={blocked} me={me} tenantId={tenantId} onLogout={onLogout} />;
+
+  const title = pageTitle(pathname.slice(`/t/${tenantId}`.length));
+
+  return (
+    <TenantContext.Provider value={context}>
+      <a
+        href="#sf-main"
+        className="sr-only z-50 rounded-control bg-white px-4 py-2 text-sm font-semibold text-brand shadow-card focus:not-sr-only focus:fixed focus:left-4 focus:top-3"
+      >
+        Skip to content
+      </a>
+      <div className="min-h-dvh bg-white">
+        {drawerVisible && (
+          <div
+            aria-hidden
+            onClick={closeDrawer}
+            className="fixed inset-0 z-30 animate-[sf-fade_160ms_ease-out] bg-[#0f172a]/40 backdrop-blur-[2px]"
+          />
+        )}
+        <aside
+          id="sf-sidebar"
+          ref={drawerRef}
+          aria-label="Sidebar"
+          inert={!isDesktop && !drawerOpen}
+          className={cn(
+            "fixed inset-y-0 left-0 z-40 w-[min(86vw,288px)] transition-transform duration-200 ease-out lg:w-[var(--sf-dashboard-sidebar-width)] lg:translate-x-0",
+            drawerOpen ? "translate-x-0 shadow-[0_20px_50px_rgba(15,23,42,0.25)]" : "-translate-x-full",
+          )}
+        >
+          {drawerVisible && (
+            <button
+              type="button"
+              onClick={closeDrawer}
+              aria-label="Close navigation"
+              className="absolute right-3 top-4 z-10 grid h-10 w-10 place-items-center rounded-[10px] text-muted hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30"
+            >
+              <Icon name="close" size={18} />
+            </button>
+          )}
+          <Sidebar
+            tenantId={tenantId}
+            membership={membership}
+            me={me}
+            onNavigate={closeDrawer}
+            onLogout={() => void onLogout()}
+          />
+        </aside>
+
+        <div className="lg:pl-[var(--sf-dashboard-sidebar-width)]">
+          <Header
+            title={title}
+            membership={membership}
+            me={me}
+            menuOpen={drawerOpen}
+            onOpenMenu={() => setDrawerOpen(true)}
+            menuButtonRef={menuButtonRef}
+          />
+          <main
+            id="sf-main"
+            tabIndex={-1}
+            className="min-h-[calc(100dvh-56px)] rounded-t-[var(--sf-dashboard-canvas-radius)] bg-canvas px-4 pb-16 pt-5 outline-none sm:min-h-[calc(100dvh-64px)] sm:px-6 sm:pt-7 lg:min-h-[calc(100dvh-72px)] lg:rounded-tr-none lg:px-8 lg:pt-8"
+          >
+            <div className="mx-auto w-full max-w-[1240px]">
+              {me.mustChangePassword && <MustChangePasswordNotice className="mb-5" />}
+              {children}
+            </div>
+          </main>
+        </div>
+      </div>
+    </TenantContext.Provider>
+  );
+}
+
+/** Skeleton of the shell while the session is restored (`.dashboard-loading-state`). */
+function ShellLoading() {
+  return (
+    <div className="min-h-dvh bg-white" role="status" aria-label="Loading your dashboard">
+      <div className="fixed inset-y-0 left-0 hidden w-[var(--sf-dashboard-sidebar-width)] flex-col gap-3 px-4 pt-5 lg:flex">
+        <Skeleton className="h-8 w-32" />
+        <Skeleton className="mt-3 h-14 w-full rounded-xl" />
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} className="h-9 w-full" />
+        ))}
+      </div>
+      <div className="lg:pl-[var(--sf-dashboard-sidebar-width)]">
+        <div className="flex h-14 items-center px-4 sm:h-16 lg:h-[72px] lg:px-8">
+          <Skeleton className="h-6 w-40" />
+        </div>
+        <div className="min-h-[calc(100dvh-72px)] rounded-t-[30px] bg-canvas p-5 lg:rounded-tr-none lg:p-8">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Skeleton className="h-24 rounded-2xl" />
+            <Skeleton className="h-24 rounded-2xl" />
+            <Skeleton className="h-24 rounded-2xl" />
+          </div>
+          <Skeleton className="mt-3 h-64 rounded-2xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BlockedPage({ children }: { children: ReactNode }) {
+  return (
+    <main className="flex min-h-dvh flex-col items-center bg-canvas px-4 py-8 sm:justify-center">
+      <Logo className="mb-8" />
+      <div className="w-full max-w-lg">{children}</div>
+    </main>
+  );
+}
+
+/** Full-page explanation when this tenant can't be opened (BR-031, FR-007, FR-008). */
+function TenantBlocked({
+  kind,
+  me,
+  tenantId,
+  onLogout,
+}: {
+  kind: Blocked;
+  me: Me;
+  tenantId: string;
+  onLogout: () => Promise<void>;
+}) {
+  const others = me.memberships.filter((m) => m.tenantId !== tenantId && m.tenantStatus === "ACTIVE");
+  const tenantName = me.memberships.find((m) => m.tenantId === tenantId)?.tenantName;
+  const copy = {
+    "not-found": {
+      icon: "search" as const,
+      tone: "brand" as const,
+      title: "Restaurant not found",
+      body: "This restaurant doesn't exist, or your account doesn't have access to it. Check the link, or open one of your workspaces.",
+    },
+    suspended: {
+      icon: "lock" as const,
+      tone: "warning" as const,
+      title: `${tenantName ?? "This restaurant"} is suspended`,
+      body: "The restaurant account has been suspended, so its dashboard, POS and QR ordering are paused. The owner can contact Serveflow support to restore access.",
+    },
+    inactive: {
+      icon: "shield" as const,
+      tone: "warning" as const,
+      title: "Your access has been deactivated",
+      body: "Your membership in this restaurant is no longer active. Ask the restaurant owner if you think this is a mistake.",
+    },
+  }[kind];
+
+  const switchHref =
+    others.length === 1 ? `/t/${others[0].tenantId}` : others.length > 1 ? "/login" : null;
+
+  return (
+    <BlockedPage>
+      <StateCard
+        icon={copy.icon}
+        tone={copy.tone}
+        title={copy.title}
+        headingLevel={1}
+        actions={
+          <>
+            {me.platformRole === "SUPER_ADMIN" && kind === "not-found" ? (
+              <ButtonLink href="/admin">Go to platform admin</ButtonLink>
+            ) : (
+              switchHref && (
+                <ButtonLink href={switchHref} icon="arrow">
+                  {others.length === 1 ? `Open ${others[0].tenantName}` : "Choose a workspace"}
+                </ButtonLink>
+              )
+            )}
+            <Button variant="outline" icon="logout" onClick={() => void onLogout()}>
+              Log out
+            </Button>
+          </>
+        }
+        footnote={`Signed in as ${me.email}`}
+      >
+        {copy.body}
+      </StateCard>
+    </BlockedPage>
+  );
+}
