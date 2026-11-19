@@ -184,10 +184,9 @@ How the app applies Demo UI. New pages and components follow it by default.
   the form (one short line + "Create a business account"); on /register it slides across to the
   right (transform, ease-in-out, 560ms) and shows the steps as a vertical list + "Log in". The
   form slides in from the side the panel just left.
-- Tablet (768–1023px): navy page, logo on top, one white card with a "Log in | Create account"
-  switch (sliding pill) and, on register, a light progress bar.
-- Phones and mini tablets (<768px): a dark band on top (logo, "Log in" link, step progress
-  bar) with the canvas curve, and the form below.
+- Phones and tablets (<1024px, iPad Mini and Surface included): the mobile layout. A dark band
+  on top (logo, "Log in" link, step progress bar) with the canvas curve, and the form on white
+  below; on tablets the band content lines up with the form column.
 - Pages render only their form; non-form screens (loading, workspace picker, no access) call
   `useAuthFramePlain()`. Fields enter one after another (`.sf-stagger`); completed steps pop a
   check mark and fill the connecting line.

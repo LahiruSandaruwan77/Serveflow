@@ -177,7 +177,7 @@ input:autofill {
 
 /*
  * Auth frame: the form slides in when /login and /register swap (AuthFrame). Phone and tablet
- * follow the switch pill (register comes from the right). On desktop the dark panel slides across
+ * move forward (register comes from the right). On desktop the dark panel slides across
  * first, so the form comes from the side the panel just left and waits for it to pass.
  */
 @keyframes sf-auth-in {

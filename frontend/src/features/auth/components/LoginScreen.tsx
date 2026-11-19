@@ -140,8 +140,8 @@ function LoginForm({
         <Button type="submit" size="lg" block pending={pending} pendingLabel="Signing in…" className="mt-2">
           Sign in
         </Button>
-        {/* Tablet and desktop switch from the card switch or the panel instead. */}
-        <p className="mt-2 text-center text-sm text-muted md:hidden">
+        {/* Desktop switches from the panel instead. */}
+        <p className="mt-2 text-center text-sm text-muted desk:hidden">
           New to Serveflow?{" "}
           <Link
             href="/register"
