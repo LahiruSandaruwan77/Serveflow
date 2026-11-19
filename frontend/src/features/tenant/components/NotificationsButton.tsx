@@ -43,7 +43,7 @@ export function NotificationsButton({ unread = 0 }: { unread?: number }) {
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          "relative grid h-10 w-10 place-items-center rounded-[10px] border border-line bg-white text-[#475569]",
+          "relative grid h-10 w-10 place-items-center rounded-[10px] text-[#475569]",
           "transition-[background-color,color,transform] duration-[var(--sf-duration-press)] ease-sf-out hover:bg-surface-2 hover:text-ink active:scale-95",
           "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30",
           open && "bg-surface-2 text-ink",
