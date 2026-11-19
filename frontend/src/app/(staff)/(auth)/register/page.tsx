@@ -1,7 +1,10 @@
-import { Placeholder } from "@/components/system/Placeholder";
+import type { Metadata } from "next";
 
-export const metadata = { title: "Register your business" };
+import { RegisterWizard } from "@/features/auth/components/RegisterWizard";
 
+export const metadata: Metadata = { title: "Register your business" };
+
+/** UC-01, FR-009: owner, business, restaurant and first branch in one request. */
 export default function RegisterPage() {
-  return <Placeholder title="Register your business" requirements="FR-009, UC-01" />;
+  return <RegisterWizard />;
 }

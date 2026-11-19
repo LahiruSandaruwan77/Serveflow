@@ -5,6 +5,7 @@ import {
   useState,
   type InputHTMLAttributes,
   type ReactNode,
+  type Ref,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
@@ -102,6 +103,7 @@ type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "prefix"> & {
   suffix?: ReactNode;
   containerClassName?: string;
   appearance?: FieldAppearance;
+  ref?: Ref<HTMLInputElement>;
 };
 
 const adornment =
@@ -118,6 +120,7 @@ export function TextField({
   containerClassName,
   appearance = "light",
   className,
+  ref,
   ...props
 }: TextFieldProps) {
   const autoId = useId();
@@ -142,6 +145,7 @@ export function TextField({
       >
         {prefix && <span className={cn(adornment, "border-r border-line pr-2.5")}>{prefix}</span>}
         <input
+          ref={ref}
           id={fieldId}
           required={required}
           aria-invalid={error ? true : undefined}
