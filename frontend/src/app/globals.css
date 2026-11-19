@@ -222,3 +222,16 @@ input:autofill {
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Phones and tablets (touch, or below the 1024px desktop breakpoint): hide scrollbars like a native
+ * app. Scrolling itself is unchanged; desktop mice keep their scrollbars.
+ */
+@media (pointer: coarse), (max-width: 1023px) {
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+}

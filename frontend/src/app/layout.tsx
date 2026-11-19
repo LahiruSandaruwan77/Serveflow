@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 
+import { ZoomGuard } from "@/components/ZoomGuard";
+
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -17,11 +19,15 @@ export const metadata: Metadata = {
 };
 
 // viewportFit "cover" lets pages use env(safe-area-inset-*) around the notch and home bar.
-// Zoom: double-tap zoom is off (touch-action: manipulation in globals.css) and inputs are 16px on
-// phones so iOS does not zoom on focus. Pinch zoom stays available (WCAG 1.4.4).
+// Zoom is off so the app behaves like a native POS/kitchen app on tablets and phones (team decision,
+// #17): no pinch zoom (maximumScale/userScalable), no double-tap zoom (touch-action: manipulation in
+// globals.css), and 16px inputs on phones so iOS does not zoom on focus. Trade-off: WCAG 1.4.4
+// (resize text). iOS Safari ignores user-scalable, so <ZoomGuard> blocks the pinch gesture there.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
   themeColor: "#ffffff",
 };
@@ -29,7 +35,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={inter.variable}>
-      <body className="font-sans">{children}</body>
+      <body className="font-sans">
+        <ZoomGuard />
+        {children}
+      </body>
     </html>
   );
 }
