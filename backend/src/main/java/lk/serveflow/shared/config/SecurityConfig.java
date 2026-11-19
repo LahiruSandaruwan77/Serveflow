@@ -41,8 +41,12 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * the browser send it, and the refresh response (the new access token) cannot be read cross-origin
  * because of the CORS allow-list.
  *
- * <p>TODO (walking skeleton): add the tenant-context filter that resolves the membership for
- * {@code /api/v1/tenants/{tenantId}/**} on every request (ADR-02).
+ * <p><b>Tenant access (ADR-02).</b> This chain only authenticates. For
+ * {@code /api/v1/tenants/{tenantId}/**}, the tenancy module's {@code TenantContextInterceptor} then
+ * resolves the caller's membership, role, branches and tenant status from the database on every
+ * request, and services check roles and branches through {@code tenancy.api.TenantAccess}. It is a
+ * Spring MVC interceptor rather than a filter here so that its errors go through
+ * {@code GlobalExceptionHandler} and share the problem-details format (ADR-13).
  */
 @Configuration
 public class SecurityConfig {

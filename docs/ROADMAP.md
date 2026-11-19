@@ -21,11 +21,13 @@ Goal: one request travels browser → API → database → back, with real auth 
 - [ ] Module boundary test with Spring Modulith (other modules may import only `api` and `event`)
 - [x] Register business (FR-009, UC-01) — creates user, tenant, OWNER membership, restaurant and branch in one transaction — #14
 - [x] Login, refresh-token rotation, logout (FR-001, FR-002, FR-069; ADR-03) — #15
-- [ ] `GET /me` with memberships; tenant switcher (FR-070)
-- [ ] Tenant-context filter for `/tenants/{tenantId}/**` and branch authorization helper (ADR-02, BR-004)
-- [ ] Branch list/create API and page
+- [x] `GET /me` with memberships (FR-070) — #15
+- [ ] Tenant switcher (FR-070)
+- [x] Tenant-context interceptor for `/tenants/{tenantId}/**` and branch authorization helper (ADR-02, BR-004) — #16
+- [x] Restaurant list and branch list/detail/create API (FR-012, FR-013) — #16
+- [ ] Branch list/create page
 - [ ] Frontend: login, register, dashboard shell, silent refresh on 401
-- [ ] API-level tenant-isolation test base class reused by every module
+- [x] API-level tenant-isolation test base class reused by every module (NFR-035) — #16
 - [x] Problem-details error handling with validation errors — #14
 ## M2 — Menu (A) and staff (B)
  

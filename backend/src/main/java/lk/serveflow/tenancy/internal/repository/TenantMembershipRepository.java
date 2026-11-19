@@ -50,4 +50,17 @@ public interface TenantMembershipRepository extends Repository<TenantMembership,
         """)
     List<MembershipWithTenant> findWithTenantByUserIdAndStatus(@Param("userId") UUID userId,
                                                                 @Param("status") MembershipStatus status);
+
+    /**
+     * The user's membership in one tenant, of any status, with the tenant's status: one query per
+     * tenant-scoped request (ADR-02). {@code tenantId} comes from the request path and
+     * {@code userId} from the validated access token.
+     */
+    @Query("""
+        select new lk.serveflow.tenancy.internal.repository.MembershipAccess(
+            m.id, m.role, m.allBranches, m.status, t.status)
+        from TenantMembership m join Tenant t on t.id = m.tenantId
+        where m.tenantId = :tenantId and m.userId = :userId
+        """)
+    Optional<MembershipAccess> findAccess(@Param("tenantId") UUID tenantId, @Param("userId") UUID userId);
 }

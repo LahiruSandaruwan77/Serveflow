@@ -1,0 +1,266 @@
+package lk.serveflow.shared.testsupport;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+
+import lk.serveflow.AuthIntegrationTest;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.ResultMatcher;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
+
+/**
+ * Base for tenant-isolation tests of any tenant-scoped endpoint (NFR-035, BR-001, BR-004, issue #16).
+ * Extend it, build requests for your endpoint, and call the {@code assert…} helpers.
+ *
+ * <p>Before each test the database is emptied ({@code DatabaseCleaner}, via {@link AuthIntegrationTest})
+ * and seeded directly with SQL, not through the API:
+ *
+ * <ul>
+ *   <li><b>Tenant A</b> ({@link #tenantA}): restaurant {@link #restaurantA}, branches {@link #branchA1}
+ *       ("A1 Colombo") and {@link #branchA2} ("A2 Kandy"); {@link Persona#OWNER_A},
+ *       {@link Persona#MANAGER_A1} and {@link Persona#CASHIER_A1} (both restricted to A1), and
+ *       {@link Persona#INACTIVE_MEMBER_A} (all-branches MANAGER, membership INACTIVE).</li>
+ *   <li><b>Tenant B</b> ({@link #tenantB}): restaurant {@link #restaurantB}, branch {@link #branchB1};
+ *       {@link Persona#OWNER_B}.</li>
+ *   <li><b>Suspended tenant</b> ({@link #suspendedTenant}) with branch {@link #suspendedBranch};
+ *       {@link Persona#SUSPENDED_TENANT_OWNER}.</li>
+ *   <li>{@link Persona#NO_MEMBERSHIP} and {@link Persona#SUPER_ADMIN}: no membership anywhere.</li>
+ * </ul>
+ *
+ * <p>Every persona logs in with {@link AuthIntegrationTest#PASSWORD} through the real login endpoint;
+ * {@link #token} caches the access token for the rest of the test.
+ *
+ * <p>Typical use for a new endpoint:
+ *
+ * <pre>{@code
+ * assertOtherTenantGets404(tenant -> get("/api/v1/tenants/{t}/branches/{b}/tables", tenant, branchA1));
+ * assertUnassignedBranchGets403((tenant, branch) -> get("/api/v1/tenants/{t}/branches/{b}/tables", tenant, branch));
+ * assertOtherTenantsBranchGets404((tenant, branch) -> get("/api/v1/tenants/{t}/branches/{b}/tables", tenant, branch));
+ * }</pre>
+ */
+public abstract class TenantIsolationTest extends AuthIntegrationTest {
+
+    /** Seeded users. All are ACTIVE users; their memberships are described on each constant. */
+    public enum Persona {
+        /** OWNER of tenant A (all branches). */
+        OWNER_A("owner.a@example.lk"),
+        /** MANAGER of tenant A, restricted to branch A1. */
+        MANAGER_A1("manager.a1@example.lk"),
+        /** CASHIER of tenant A, restricted to branch A1. */
+        CASHIER_A1("cashier.a1@example.lk"),
+        /** MANAGER of tenant A with all branches, but the membership is INACTIVE. */
+        INACTIVE_MEMBER_A("inactive.a@example.lk"),
+        /** OWNER of tenant B (all branches). */
+        OWNER_B("owner.b@example.lk"),
+        /** OWNER of the SUSPENDED tenant. */
+        SUSPENDED_TENANT_OWNER("owner.suspended@example.lk"),
+        /** No membership in any tenant. */
+        NO_MEMBERSHIP("nobody@example.lk"),
+        /** {@code platform_role = SUPER_ADMIN}, no membership in any tenant (SRS 2.4.1). */
+        SUPER_ADMIN("admin@serveflow.lk");
+
+        public final String email;
+
+        Persona(String email) {
+            this.email = email;
+        }
+    }
+
+    public static final String TENANT_NOT_FOUND = "TENANT_NOT_FOUND";
+    public static final String BRANCH_NOT_FOUND = "BRANCH_NOT_FOUND";
+    public static final String BRANCH_FORBIDDEN = "BRANCH_FORBIDDEN";
+
+    protected UUID tenantA;
+    protected UUID tenantB;
+    protected UUID suspendedTenant;
+    protected UUID restaurantA;
+    protected UUID restaurantB;
+    protected UUID branchA1;
+    protected UUID branchA2;
+    protected UUID branchB1;
+    protected UUID suspendedBranch;
+
+    private final Map<Persona, UUID> userIds = new EnumMap<>(Persona.class);
+    private final Map<Persona, UUID> membershipIds = new EnumMap<>(Persona.class);
+    private final Map<Persona, String> tokens = new EnumMap<>(Persona.class);
+
+    /** Runs after {@link AuthIntegrationTest}'s cleanup, so every test starts from exactly this data. */
+    @BeforeEach
+    void seedTenants() {
+        for (Persona persona : Persona.values()) {
+            userIds.put(persona, createUser(persona.email));
+        }
+        jdbc.update("update users set platform_role = 'SUPER_ADMIN' where id = ?", userId(Persona.SUPER_ADMIN));
+
+        tenantA = insertTenant("Perera Foods", "perera-foods", "ACTIVE");
+        restaurantA = insertRestaurant(tenantA, "Burger House");
+        branchA1 = insertBranch(tenantA, restaurantA, "A1 Colombo", "A1");
+        branchA2 = insertBranch(tenantA, restaurantA, "A2 Kandy", "A2");
+        member(Persona.OWNER_A, tenantA, "OWNER", true, "ACTIVE");
+        member(Persona.MANAGER_A1, tenantA, "MANAGER", false, "ACTIVE", branchA1);
+        member(Persona.CASHIER_A1, tenantA, "CASHIER", false, "ACTIVE", branchA1);
+        member(Persona.INACTIVE_MEMBER_A, tenantA, "MANAGER", true, "INACTIVE");
+
+        tenantB = insertTenant("Silva Eats", "silva-eats", "ACTIVE");
+        restaurantB = insertRestaurant(tenantB, "Rice and Curry");
+        branchB1 = insertBranch(tenantB, restaurantB, "B1 Galle", "B1");
+        member(Persona.OWNER_B, tenantB, "OWNER", true, "ACTIVE");
+
+        suspendedTenant = insertTenant("Closed Kitchen", "closed-kitchen", "SUSPENDED");
+        UUID suspendedRestaurant = insertRestaurant(suspendedTenant, "Closed Kitchen");
+        suspendedBranch = insertBranch(suspendedTenant, suspendedRestaurant, "S1 Jaffna", "S1");
+        member(Persona.SUSPENDED_TENANT_OWNER, suspendedTenant, "OWNER", true, "ACTIVE");
+    }
+
+    // ------------------------------------------------------------------ data
+
+    protected UUID userId(Persona persona) {
+        return userIds.get(persona);
+    }
+
+    /** The persona's membership id; {@code null} for personas without one. */
+    protected UUID membershipId(Persona persona) {
+        return membershipIds.get(persona);
+    }
+
+    protected void setMembershipStatus(Persona persona, String status) {
+        jdbc.update("update tenant_memberships set status = ? where id = ?", status, membershipId(persona));
+    }
+
+    protected void setTenantStatus(UUID tenantId, String status) {
+        jdbc.update("update tenants set status = ? where id = ?", status, tenantId);
+    }
+
+    protected UUID insertTenant(String name, String slug, String status) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+            insert into tenants (id, name, slug, status, currency_code, timezone)
+            values (?, ?, ?, ?, 'LKR', 'Asia/Colombo')
+            """, id, name, slug, status);
+        return id;
+    }
+
+    protected UUID insertRestaurant(UUID tenantId, String name) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into restaurants (id, tenant_id, name) values (?, ?, ?)", id, tenantId, name);
+        return id;
+    }
+
+    protected UUID insertBranch(UUID tenantId, UUID restaurantId, String name, String code) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+            insert into branches (id, tenant_id, restaurant_id, name, code, timezone)
+            values (?, ?, ?, ?, ?, 'Asia/Colombo')
+            """, id, tenantId, restaurantId, name, code);
+        return id;
+    }
+
+    private void member(Persona persona, UUID tenantId, String role, boolean allBranches, String status,
+                        UUID... branchIds) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+            insert into tenant_memberships (id, tenant_id, user_id, role, all_branches, status)
+            values (?, ?, ?, ?, ?, ?)
+            """, id, tenantId, userId(persona), role, allBranches, status);
+        for (UUID branchId : branchIds) {
+            jdbc.update("insert into branch_memberships (id, tenant_id, membership_id, branch_id) values (?, ?, ?, ?)",
+                UUID.randomUUID(), tenantId, id, branchId);
+        }
+        membershipIds.put(persona, id);
+    }
+
+    // -------------------------------------------------------------- requests
+
+    /** The persona's access token, from a real login on first use in a test. */
+    protected String token(Persona persona) throws Exception {
+        String token = tokens.get(persona);
+        if (token == null) {
+            token = login(persona.email).accessToken();
+            tokens.put(persona, token);
+        }
+        return token;
+    }
+
+    /** Sends {@code request} with the persona's bearer token. */
+    protected ResultActions perform(Persona persona, MockHttpServletRequestBuilder request) throws Exception {
+        return mvc.perform(request.header(HttpHeaders.AUTHORIZATION, "Bearer " + token(persona)));
+    }
+
+    /** Sends {@code request} as JSON with the persona's bearer token. */
+    protected ResultActions performJson(Persona persona, MockHttpServletRequestBuilder request, Object body)
+            throws Exception {
+        return perform(persona, request.contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body)));
+    }
+
+    // ------------------------------------------------------------ assertions
+
+    /** An RFC 9457 problem detail with this status and {@code code} (ADR-13). */
+    public static ResultMatcher problem(int status, String code) {
+        return result -> {
+            status().is(status).match(result);
+            content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON).match(result);
+            jsonPath("$.status").value(status).match(result);
+            jsonPath("$.code").value(code).match(result);
+        };
+    }
+
+    /**
+     * Tenant B's owner calling tenant A's URL gets 404 {@code TENANT_NOT_FOUND}, with the same body as
+     * a tenant id that does not exist, so tenant A's existence is not revealed (FR-007, BR-001).
+     *
+     * @param request builds the request for the given tenant id; called once per request sent
+     */
+    protected void assertOtherTenantGets404(Function<UUID, MockHttpServletRequestBuilder> request) throws Exception {
+        String otherTenant = perform(Persona.OWNER_B, request.apply(tenantA))
+            .andExpect(problem(404, TENANT_NOT_FOUND))
+            .andReturn().getResponse().getContentAsString();
+        String unknownTenant = perform(Persona.OWNER_B, request.apply(UUID.randomUUID()))
+            .andExpect(problem(404, TENANT_NOT_FOUND))
+            .andReturn().getResponse().getContentAsString();
+        assertThat(withoutInstance(otherTenant)).isEqualTo(withoutInstance(unknownTenant));
+    }
+
+    /**
+     * {@link Persona#MANAGER_A1} (restricted to A1) gets 403 {@code BRANCH_FORBIDDEN} on branch A2 of
+     * their own tenant (BR-004, FR-006).
+     *
+     * @param request builds the request for (tenant id, branch id)
+     */
+    protected void assertUnassignedBranchGets403(BiFunction<UUID, UUID, MockHttpServletRequestBuilder> request)
+            throws Exception {
+        perform(Persona.MANAGER_A1, request.apply(tenantA, branchA2)).andExpect(problem(403, BRANCH_FORBIDDEN));
+    }
+
+    /**
+     * Tenant A's owner naming tenant B's branch under tenant A's URL gets 404 {@code BRANCH_NOT_FOUND},
+     * never 403, so the branch's existence is not revealed (FR-007).
+     *
+     * @param request builds the request for (tenant id, branch id)
+     */
+    protected void assertOtherTenantsBranchGets404(BiFunction<UUID, UUID, MockHttpServletRequestBuilder> request)
+            throws Exception {
+        perform(Persona.OWNER_A, request.apply(tenantA, branchB1)).andExpect(problem(404, BRANCH_NOT_FOUND));
+    }
+
+    /** The body without {@code instance}, which contains the request path and so differs per tenant id. */
+    protected static JsonNode withoutInstance(String problemJson) {
+        JsonNode node = JSON.readTree(problemJson);
+        if (node instanceof ObjectNode object) {
+            object.remove("instance");
+        }
+        return node;
+    }
+}
