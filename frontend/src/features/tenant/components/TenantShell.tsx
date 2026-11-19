@@ -271,7 +271,7 @@ function ActiveShell({
             tabIndex={-1}
             className="min-h-[calc(100dvh-56px)] rounded-t-[var(--sf-dashboard-canvas-radius)] bg-canvas px-4 pb-[calc(env(safe-area-inset-bottom)+7.5rem)] pt-5 desk:pb-16 outline-none sm:min-h-[calc(100dvh-64px)] sm:px-6 sm:pt-7 desk:min-h-[calc(100dvh-72px)] desk:rounded-tr-none desk:px-8 desk:pt-8"
           >
-            <div className="mx-auto w-full max-w-[1240px]">
+            <div className="mx-auto w-full max-w-[var(--sf-dashboard-content-max)]">
               {me.mustChangePassword && <MustChangePasswordNotice className="mb-5" />}
               {children}
             </div>
@@ -322,7 +322,7 @@ function ShellLoading({ tenantId }: { tenantId: string }) {
           </div>
         </div>
         <div className="min-h-[calc(100dvh-56px)] rounded-t-[var(--sf-dashboard-canvas-radius)] bg-canvas px-4 pb-32 pt-5 sm:min-h-[calc(100dvh-64px)] sm:px-6 sm:pt-7 desk:min-h-[calc(100dvh-72px)] desk:rounded-tr-none desk:px-8 desk:pb-16 desk:pt-8">
-          <div className="mx-auto w-full max-w-[1240px]">
+          <div className="mx-auto w-full max-w-[var(--sf-dashboard-content-max)]">
             <PageSkeleton subPath={pathname.slice(`/t/${tenantId}`.length)} />
           </div>
         </div>

@@ -28,6 +28,8 @@
 
   /* Dashboard shell geometry (design/demo-ui/src/dashboard.css) */
   --sf-dashboard-sidebar-width: 248px;
+  /* Widest the page content grows; centred beyond this on very large screens. */
+  --sf-dashboard-content-max: 1600px;
   /* Desktop sidebar when collapsed to an icon rail (see .sf-rail). */
   --sf-dashboard-rail-width: 80px;
   --sf-dashboard-header-height: 72px;

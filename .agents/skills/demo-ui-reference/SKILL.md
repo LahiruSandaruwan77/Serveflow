@@ -108,7 +108,7 @@ primitives where the two differ.
 | `--sf-radius-control` / `-card` / `-modal` | `10px` / `18px` / `20px` | Radius scale |
 | `--sf-shadow-card` | `0 6px 20px rgba(37,99,235,.06)` | Card shadow |
 | Dashboard | sidebar `190px`, header `61px` (tablet `64px`, mobile `56px`), canvas radius `30px` | Layout (artboard scale) |
-| App shell (real size) | `--sf-dashboard-sidebar-width: 248px`, header `72px` (tablet `64px`, mobile `56px`), canvas radius `30px` | `frontend/src/app/globals.css`; drawer below `1024px` |
+| App shell (real size) | sidebar `248px` open / rail `80px` (`--sf-dashboard-rail-width`), content max `1600px` (`--sf-dashboard-content-max`), header `72px` (tablet `64px`, mobile `56px`), canvas radius `30px` | `frontend/src/app/globals.css`; rail from `1024px`, bottom bar + right drawer below |
 
 - **Type scale in the app:** Demo UI artboards use very small text (5–12px). The app keeps the
   layout, control heights (42–44px), colors and radii, but sets readable sizes: body and inputs
