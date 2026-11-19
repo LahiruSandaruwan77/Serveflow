@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
+import { Fab } from "@/components/ui/Fab";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton, StateCard } from "@/components/ui/StateCard";
 import { StatusPill } from "@/components/ui/StatusPill";
@@ -61,6 +62,10 @@ export function BranchesPage() {
   };
 
   const canAdd = isOwner && load.state === "ready";
+  const openDialog = () => {
+    setDialogKey((k) => k + 1);
+    setDialogOpen(true);
+  };
 
   return (
     <>
@@ -68,19 +73,19 @@ export function BranchesPage() {
         title="Branches"
         actions={
           isOwner && (
-            <Button
-              icon="plus"
-              onClick={() => {
-                setDialogKey((k) => k + 1);
-                setDialogOpen(true);
-              }}
-              disabled={!canAdd}
-            >
+            // Desktop: in the header. Phones and tablets use the floating button below.
+            <Button icon="plus" onClick={openDialog} disabled={!canAdd} className="max-lg:hidden">
               Add branch
             </Button>
           )
         }
       />
+
+      {canAdd && (
+        <Fab icon="plus" onClick={openDialog}>
+          Add branch
+        </Fab>
+      )}
 
       {load.state === "loading" && <BranchesLoading />}
 
@@ -140,7 +145,7 @@ function BranchList({
   const showRestaurant = restaurants.length > 1;
 
   return (
-    <section aria-label="Branches" className="overflow-hidden rounded-[14px] border border-line bg-white shadow-card">
+    <section aria-label="Branches" className="max-lg:mb-24 overflow-hidden rounded-[14px] border border-line bg-white shadow-card">
       {/* Phones and small tablets: one card per branch. */}
       <ul className="divide-y divide-[#edf2f7] md:hidden">
         {branches.map((b) => (

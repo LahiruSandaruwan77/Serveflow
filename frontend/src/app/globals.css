@@ -134,8 +134,12 @@ input:autofill {
     transform: translate3d(0, 8px, 0);
   }
 }
+/*
+ * fill-mode "backwards", not "both": a transform kept after the animation would make this wrapper
+ * the containing block for position: fixed children (e.g. the floating action button).
+ */
 .sf-page-enter {
-  animation: sf-page-in var(--sf-duration-page) var(--sf-ease-out) both;
+  animation: sf-page-in var(--sf-duration-page) var(--sf-ease-out) backwards;
 }
 
 /* Wizard steps slide in from the side they come from. */
@@ -152,10 +156,10 @@ input:autofill {
   }
 }
 .sf-step-enter[data-direction="forward"] {
-  animation: sf-step-forward var(--sf-duration-page) var(--sf-ease-out) both;
+  animation: sf-step-forward var(--sf-duration-page) var(--sf-ease-out) backwards;
 }
 .sf-step-enter[data-direction="back"] {
-  animation: sf-step-back var(--sf-duration-page) var(--sf-ease-out) both;
+  animation: sf-step-back var(--sf-duration-page) var(--sf-ease-out) backwards;
 }
 
 /*
