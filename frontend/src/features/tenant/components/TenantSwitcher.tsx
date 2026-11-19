@@ -15,7 +15,7 @@ import { usePresence } from "@/lib/motion/usePresence";
  * Active tenant, and with several memberships a workspace switcher (FR-070). From design/demo-ui
  * `.dash-tenant`, restyled as one quiet surface:
  * - `pill` (header, from 768px): store icon, tenant name · scope.
- * - `box` (phone "More" drawer): initials badge, name, scope.
+ * - `box` (phone "More" drawer): a plain row, store icon, name and scope.
  */
 export function TenantSwitcher({
   me,
@@ -61,9 +61,7 @@ export function TenantSwitcher({
     </>
   ) : (
     <>
-      <i className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-white text-xs font-extrabold not-italic text-brand shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
-        {initials(membership.tenantName)}
-      </i>
+      <Icon name="store" size={18} className="shrink-0 text-muted" />
       <span className="flex min-w-0 flex-1 flex-col text-left leading-tight">
         <b className="truncate text-sm font-semibold text-ink">{membership.tenantName}</b>
         <small className="truncate text-xs text-muted">{membershipScope(membership)}</small>
@@ -72,7 +70,7 @@ export function TenantSwitcher({
   );
   const box = pill
     ? "flex h-9 max-w-72 items-center gap-2 overflow-hidden rounded-full bg-surface-2 px-3 text-[13px]"
-    : "flex min-h-12 w-full items-center gap-2.5 overflow-hidden rounded-xl bg-surface-2 p-1.5 pr-2.5";
+    : "flex min-h-12 w-full items-center gap-3 overflow-hidden rounded-xl px-2";
 
   if (!canSwitch) return <div className={box}>{body}</div>;
 
@@ -85,7 +83,8 @@ export function TenantSwitcher({
         onClick={() => setOpen((o) => !o)}
         className={cn(
           box,
-          "transition-[background-color,transform] duration-[var(--sf-duration-press)] ease-sf-out hover:bg-brand-subtle focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 active:scale-[0.98]",
+          pill ? "hover:bg-brand-subtle" : "hover:bg-surface-2",
+          "transition-[background-color,transform] duration-[var(--sf-duration-press)] ease-sf-out focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 active:scale-[0.98]",
         )}
       >
         {body}

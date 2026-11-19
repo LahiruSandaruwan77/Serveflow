@@ -151,23 +151,18 @@ function BranchList({
       aria-label="Branches"
       className="compact:mb-24 overflow-hidden rounded-[14px] border border-line bg-white shadow-card"
     >
-      {/* Phones and small tablets: one grouped list, three short lines per branch. */}
+      {/* Phones and small tablets: one grouped list, two lines per branch (address is in the table). */}
       <ul className="divide-y divide-[#edf2f7] md:hidden">
         {branches.map((b) => (
-          <li key={b.id} className={cn("px-4 py-3.5", b.id === highlight && "bg-[#f8fbff]")}>
+          <li key={b.id} className={cn("px-4 py-3", b.id === highlight && "bg-[#f8fbff]")}>
             <div className="flex items-center justify-between gap-3">
               <p className="min-w-0 truncate text-[15px] font-semibold text-ink">{b.name}</p>
               <BranchStatus status={b.status} />
             </div>
-            <p className="mt-0.5 truncate text-[13px] text-muted">
-              <span className="font-mono">{b.code}</span>
+            <p className="mt-0.5 truncate text-[13px] tabular-nums text-muted">
+              {b.code}
               {showRestaurant && ` · ${restaurantName(b.restaurantId)}`}
-              {b.address && ` · ${b.address}`}
-            </p>
-            <p className="mt-1.5 text-[13px] text-muted">
-              Service charge <span className="font-semibold tabular-nums text-ink">{formatRate(b.serviceChargeRate)}</span>
-              <span aria-hidden className="mx-2 text-[#cbd5e1]">·</span>
-              Tax <span className="font-semibold tabular-nums text-ink">{formatRate(b.taxRate)}</span>
+              {` · Service ${formatRate(b.serviceChargeRate)} · Tax ${formatRate(b.taxRate)}`}
             </p>
           </li>
         ))}

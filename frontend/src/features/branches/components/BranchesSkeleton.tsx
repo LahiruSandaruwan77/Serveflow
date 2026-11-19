@@ -17,13 +17,12 @@ export function BranchesSkeleton({ withHeader = false }: { withHeader?: boolean 
         {/* Phones and small tablets: grouped list rows. */}
         <ul className="divide-y divide-[#edf2f7] md:hidden">
           {Array.from({ length: 3 }, (_, i) => (
-            <li key={i} className="flex flex-col gap-2 px-4 py-3.5">
+            <li key={i} className="flex flex-col gap-2 px-4 py-3">
               <div className="flex items-center justify-between gap-3">
                 <Skeleton className="h-4 w-2/5" />
                 <Skeleton className="h-6 w-16 rounded-full" />
               </div>
               <Skeleton className="h-3.5 w-3/4" />
-              <Skeleton className="h-3.5 w-1/2" />
             </li>
           ))}
         </ul>

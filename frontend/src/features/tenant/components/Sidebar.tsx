@@ -57,7 +57,7 @@ export function Sidebar({
       </Link>
 
       {/* Phones only: from 768px the header pill shows the tenant and switches it. */}
-      <div className="md:hidden">
+      <div className="border-b border-[#edf2f7] pb-3 md:hidden">
         <TenantSwitcher me={me} membership={membership} onNavigate={onNavigate} />
       </div>
 
