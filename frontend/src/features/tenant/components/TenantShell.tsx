@@ -15,7 +15,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Logo } from "@/components/ui/Logo";
-import { Skeleton, StateCard } from "@/components/ui/StateCard";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { StateCard } from "@/components/ui/StateCard";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { MustChangePasswordNotice } from "@/features/auth/components/MustChangePasswordNotice";
 import type { Me, Membership } from "@/features/auth/types";
@@ -26,6 +27,7 @@ import { bottomNavFor, pageTitle } from "../navigation";
 import { TenantContext, type TenantContextValue } from "../TenantContext";
 import { BottomNav } from "./BottomNav";
 import { Header } from "./Header";
+import { PageSkeleton } from "./PageSkeleton";
 import { Sidebar } from "./Sidebar";
 
 /*
@@ -69,7 +71,7 @@ export function TenantShell({ tenantId, children }: { tenantId: string; children
     if (status === "signed-out") router.replace("/login");
   }, [status, pathname, router]);
 
-  if (status === "loading" || status === "anonymous" || status === "signed-out") return <ShellLoading />;
+  if (status === "loading" || status === "anonymous" || status === "signed-out") return <ShellLoading tenantId={tenantId} />;
   if (status === "unavailable" || !me) {
     return (
       <BlockedPage>
@@ -288,28 +290,52 @@ function ActiveShell({
   );
 }
 
-/** Skeleton of the shell while the session is restored (`.dashboard-loading-state`). */
-function ShellLoading() {
+/**
+ * Skeleton of the whole shell while the session is restored, laid out exactly like the real one
+ * (rail from 1024px, header, canvas with the current page's skeleton, bottom bar below 1024px) so
+ * nothing moves when it arrives. Ported from design/demo-ui `.dashboard-loading-state`.
+ */
+function ShellLoading({ tenantId }: { tenantId: string }) {
+  const pathname = usePathname();
   return (
     <div className="min-h-dvh bg-white" role="status" aria-label="Loading your dashboard">
-      <div className="fixed inset-y-0 left-0 hidden w-[var(--sf-dashboard-rail-width)] flex-col gap-3 px-4 pt-5 desk:flex">
-        <Skeleton className="h-8 w-8" />
-        <Skeleton className="mt-3 h-14 w-full rounded-xl" />
-        {Array.from({ length: 6 }, (_, i) => (
-          <Skeleton key={i} className="h-9 w-full" />
-        ))}
-      </div>
-      <div className="desk:pl-[var(--sf-dashboard-rail-width)]">
-        <div className="flex h-14 items-center px-4 sm:h-16 desk:h-[72px] desk:px-8">
-          <Skeleton className="h-6 w-40" />
+      <div className="fixed inset-y-0 left-0 hidden w-[var(--sf-dashboard-rail-width)] flex-col items-center px-4 pb-4 pt-5 desk:flex">
+        <Skeleton className="h-8 w-8 rounded-[9px]" />
+        <Skeleton className="mt-5 h-12 w-12 rounded-xl" />
+        <div className="mt-5 flex flex-col gap-2">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-10 w-12 rounded-[10px]" />
+          ))}
         </div>
-        <div className="min-h-[calc(100dvh-72px)] rounded-t-[30px] bg-canvas p-5 desk:rounded-tr-none desk:p-8">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Skeleton className="h-24 rounded-2xl" />
-            <Skeleton className="h-24 rounded-2xl" />
-            <Skeleton className="h-24 rounded-2xl" />
+        <Skeleton className="mt-auto h-10 w-10 rounded-full" />
+      </div>
+
+      <div className="desk:pl-[var(--sf-dashboard-rail-width)]">
+        <div className="flex h-14 items-center justify-between gap-3 px-4 sm:h-16 sm:px-5 desk:h-[72px] desk:px-8">
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-8 w-8 rounded-[9px] desk:h-10 desk:w-10 desk:rounded-[10px]" />
+            <Skeleton className="h-5 w-28" />
           </div>
-          <Skeleton className="mt-3 h-64 rounded-2xl" />
+          <div className="flex items-center gap-2">
+            <Skeleton className="hidden h-9 w-52 rounded-full md:block" />
+            <Skeleton className="h-9 w-9 rounded-full desk:hidden" />
+          </div>
+        </div>
+        <div className="min-h-[calc(100dvh-56px)] rounded-t-[var(--sf-dashboard-canvas-radius)] bg-canvas px-4 pb-32 pt-5 sm:min-h-[calc(100dvh-64px)] sm:px-6 sm:pt-7 desk:min-h-[calc(100dvh-72px)] desk:rounded-tr-none desk:px-8 desk:pb-16 desk:pt-8">
+          <div className="mx-auto w-full max-w-[1240px]">
+            <PageSkeleton subPath={pathname.slice(`/t/${tenantId}`.length)} />
+          </div>
+        </div>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 bg-white pb-[env(safe-area-inset-bottom)] desk:hidden">
+        <div className="mx-auto flex h-16 max-w-2xl items-center px-1 sm:px-4">
+          {Array.from({ length: 3 }, (_, i) => (
+            <div key={i} className="flex flex-1 flex-col items-center gap-1.5 sm:flex-row sm:justify-center">
+              <Skeleton className="h-6 w-6 rounded-md" />
+              <Skeleton className="h-2.5 w-12 sm:h-3 sm:w-16" />
+            </div>
+          ))}
         </div>
       </div>
     </div>

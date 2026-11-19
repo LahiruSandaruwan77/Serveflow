@@ -52,7 +52,4 @@ export function StateCard({
   );
 }
 
-/** Skeleton block for loading states (`.dashboard-loading-state`). */
-export function Skeleton({ className }: { className?: string }) {
-  return <i aria-hidden className={cn("block animate-pulse rounded-lg bg-line", className)} />;
-}
+export { Skeleton } from "./Skeleton";

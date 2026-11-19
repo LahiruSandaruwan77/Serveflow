@@ -227,6 +227,37 @@ input:autofill {
   }
 }
 
+/*
+ * Skeleton blocks (components/ui/Skeleton.tsx), from design/demo-ui `.card-skeleton`,
+ * `.table-skeleton`, `.page-skeleton`: #e2e8f0 blocks with the #f1f5f9 shimmer. The shimmer is a
+ * pseudo-element moved with transform (the Demo UI animates background-position, which repaints
+ * every frame). Reduced motion leaves plain blocks.
+ */
+.sf-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+.sf-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(241 245 249 / 0.9), transparent);
+  transform: translate3d(-100%, 0, 0);
+  animation: sf-shimmer 1.5s ease-in-out infinite;
+}
+.sf-skeleton[data-tone="dark"] {
+  background: rgb(255 255 255 / 0.08);
+}
+.sf-skeleton[data-tone="dark"]::after {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.07), transparent);
+}
+@keyframes sf-shimmer {
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

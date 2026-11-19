@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Fab } from "@/components/ui/Fab";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Skeleton, StateCard } from "@/components/ui/StateCard";
+import { StateCard } from "@/components/ui/StateCard";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { useTenant } from "@/features/tenant/TenantContext";
 import { errorMessage } from "@/lib/api/problem";
@@ -15,6 +15,7 @@ import { formatRate } from "@/lib/rates";
 
 import { listBranches, listRestaurants, type Branch, type Restaurant } from "../api";
 import { AddBranchDialog } from "./AddBranchDialog";
+import { BranchesSkeleton } from "./BranchesSkeleton";
 
 /*
  * `/t/{tenantId}/branches` (FR-006, FR-012, FR-013, BR-004). Lists the branches the caller can
@@ -87,7 +88,7 @@ export function BranchesPage() {
         </Fab>
       )}
 
-      {load.state === "loading" && <BranchesLoading />}
+      {load.state === "loading" && <BranchesSkeleton />}
 
       {load.state === "error" && (
         <StateCard
@@ -229,21 +230,5 @@ function BranchStatus({ status }: { status: Branch["status"] }) {
     <StatusPill tone="neutral" size="sm" dot>
       Inactive
     </StatusPill>
-  );
-}
-
-function BranchesLoading() {
-  return (
-    <div role="status" aria-label="Loading branches" className="overflow-hidden rounded-[14px] border border-line bg-white">
-      <div className="h-10 bg-surface-2" />
-      {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="flex items-center gap-4 border-t border-[#edf2f7] px-4 py-4">
-          <Skeleton className="h-4 w-1/4" />
-          <Skeleton className="h-4 w-16" />
-          <Skeleton className="ml-auto h-4 w-12" />
-          <Skeleton className="h-6 w-16 rounded-full" />
-        </div>
-      ))}
-    </div>
   );
 }

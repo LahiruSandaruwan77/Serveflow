@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
 
 /*
@@ -69,14 +70,35 @@ export function AuthHeading({
   );
 }
 
-/** Full-card loading state while the session is restored or a redirect is in progress. */
+/**
+ * Loading state while the session is restored or a redirect is in progress: the login card's
+ * shape in skeleton blocks (logo, heading, two fields, button), on the same dark card, so the form
+ * appears in place. New, follows design/demo-ui `.page-skeleton`.
+ */
 export function AuthLoading({ label }: { label: string }) {
   return (
     <AuthPage>
-      <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-3 text-muted sm:min-h-0">
-        <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-brand-soft border-t-brand" aria-hidden />
-        <span className="text-sm font-medium">{label}</span>
-      </div>
+      <AuthCard tone="dark" className="flex min-h-dvh flex-col sm:min-h-[560px]">
+        <div role="status" aria-label={label} className="flex flex-1 flex-col">
+          <div className="flex items-center gap-2.5">
+            <Skeleton tone="dark" className="h-8 w-8 rounded-[9px]" />
+            <Skeleton tone="dark" className="h-5 w-28" />
+          </div>
+          <div className="my-auto w-full pt-12 sm:pt-10">
+            <Skeleton tone="dark" className="mb-7 h-8 w-48 rounded-lg" />
+            <div className="flex flex-col gap-4">
+              {Array.from({ length: 2 }, (_, i) => (
+                <div key={i} className="flex flex-col gap-2">
+                  <Skeleton tone="dark" className="h-3.5 w-24" />
+                  <Skeleton tone="dark" className="h-12 w-full rounded-control" />
+                </div>
+              ))}
+              <Skeleton tone="dark" className="mt-2 h-12 w-full rounded-control" />
+            </div>
+            <Skeleton tone="dark" className="mx-auto mt-6 h-3.5 w-56" />
+          </div>
+        </div>
+      </AuthCard>
     </AuthPage>
   );
 }
