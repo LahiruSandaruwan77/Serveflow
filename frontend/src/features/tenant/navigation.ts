@@ -32,11 +32,11 @@ const owner: NavGroup[] = [
     label: "Restaurant management",
     items: [
       { label: "Branches", icon: "store", path: "/branches" },
-      { label: "Menu Management", icon: "layers" },
-      { label: "Tables & QR Codes", icon: "grid" },
+      { label: "Menu", icon: "layers" },
+      { label: "Tables & QR", icon: "grid" },
     ],
   },
-  { label: "People", items: [{ label: "Staff Management", icon: "user" }] },
+  { label: "People", items: [{ label: "Staff", icon: "user" }] },
   {
     label: "Analytics",
     items: [
@@ -59,11 +59,11 @@ const manager: NavGroup[] = [
     label: "Branch management",
     items: [
       { label: "Branches", icon: "store", path: "/branches" },
-      { label: "Menu Management", icon: "layers" },
-      { label: "Tables & QR Codes", icon: "grid" },
+      { label: "Menu", icon: "layers" },
+      { label: "Tables & QR", icon: "grid" },
     ],
   },
-  { label: "People", items: [{ label: "Staff Management", icon: "user" }] },
+  { label: "People", items: [{ label: "Staff", icon: "user" }] },
   { label: "Analytics", items: [{ label: "Branch Reports", icon: "layers" }] },
 ];
 

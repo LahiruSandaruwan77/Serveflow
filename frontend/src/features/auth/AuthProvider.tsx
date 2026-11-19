@@ -13,7 +13,7 @@ import {
 
 import { useRouter } from "next/navigation";
 
-import { getAccessToken, onSessionExpired, refreshSession } from "@/lib/api/client";
+import { ApiError, getAccessToken, onSessionExpired, refreshSession } from "@/lib/api/client";
 
 import * as authApi from "./api";
 import type { Me } from "./types";
@@ -23,8 +23,9 @@ import type { Me } from "./types";
  * - The access token stays in the API client's memory; this context only holds `me`.
  * - On first mount it restores the session once from the refresh cookie, then loads `/me`.
  * - When the API client cannot renew the session, the user is sent to `/login?next=…`.
+ * - "signed-out" is "anonymous" after an explicit logout, so protected pages don't add `?next=`.
  */
-export type AuthStatus = "loading" | "authenticated" | "anonymous" | "unavailable";
+export type AuthStatus = "loading" | "authenticated" | "anonymous" | "signed-out" | "unavailable";
 
 interface AuthContextValue {
   status: AuthStatus;
@@ -58,7 +59,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setMe(user);
         setStatus(user ? "authenticated" : "anonymous");
       })
-      .catch(() => setStatus((s) => (s === "anonymous" ? s : "unavailable")));
+      // A 401 here means the session ended while loading /me; anything else is a network or server
+      // failure, which must not look like a logout.
+      .catch((error: unknown) =>
+        setStatus(error instanceof ApiError && error.status === 401 ? "anonymous" : "unavailable"),
+      );
   }, []);
 
   // Restore once per page load. The ref also absorbs React StrictMode's second effect run, and
@@ -97,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // The server always clears the cookie; a network failure still ends the local session.
     }
     setMe(null);
-    setStatus("anonymous");
+    setStatus("signed-out");
     router.replace("/login");
   }, [router]);
 

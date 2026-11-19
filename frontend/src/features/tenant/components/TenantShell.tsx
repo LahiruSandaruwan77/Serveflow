@@ -59,12 +59,13 @@ export function TenantShell({ tenantId, children }: { tenantId: string; children
   const router = useRouter();
   const pathname = usePathname();
 
-  // No session: go to login and come back here afterwards.
+  // No session: go to login and come back here afterwards. After an explicit logout, no `next`.
   useEffect(() => {
     if (status === "anonymous") router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    if (status === "signed-out") router.replace("/login");
   }, [status, pathname, router]);
 
-  if (status === "loading" || status === "anonymous") return <ShellLoading />;
+  if (status === "loading" || status === "anonymous" || status === "signed-out") return <ShellLoading />;
   if (status === "unavailable" || !me) {
     return (
       <BlockedPage>
