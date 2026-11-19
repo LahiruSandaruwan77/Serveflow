@@ -14,25 +14,16 @@ export function BranchesSkeleton({ withHeader = false }: { withHeader?: boolean 
         </div>
       )}
       <div className="overflow-hidden rounded-[14px] border border-line bg-white shadow-card">
-        {/* Phones and small tablets: cards. */}
+        {/* Phones and small tablets: grouped list rows. */}
         <ul className="divide-y divide-[#edf2f7] md:hidden">
           {Array.from({ length: 3 }, (_, i) => (
-            <li key={i} className="flex flex-col gap-4 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex w-1/2 flex-col gap-2">
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-3 w-16" />
-                </div>
+            <li key={i} className="flex flex-col gap-2 px-4 py-3.5">
+              <div className="flex items-center justify-between gap-3">
+                <Skeleton className="h-4 w-2/5" />
                 <Skeleton className="h-6 w-16 rounded-full" />
               </div>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-                {Array.from({ length: 2 }, (_, j) => (
-                  <div key={j} className="flex flex-col gap-1.5">
-                    <Skeleton className="h-3 w-20" />
-                    <Skeleton className="h-3.5 w-10" />
-                  </div>
-                ))}
-              </div>
+              <Skeleton className="h-3.5 w-3/4" />
+              <Skeleton className="h-3.5 w-1/2" />
             </li>
           ))}
         </ul>

@@ -11,6 +11,7 @@ import { StateCard } from "@/components/ui/StateCard";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { useTenant } from "@/features/tenant/TenantContext";
 import { errorMessage } from "@/lib/api/problem";
+import { cn } from "@/lib/cn";
 import { formatRate } from "@/lib/rates";
 
 import { listBranches, listRestaurants, type Branch, type Restaurant } from "../api";
@@ -146,26 +147,28 @@ function BranchList({
   const showRestaurant = restaurants.length > 1;
 
   return (
-    <section aria-label="Branches" className="compact:mb-24 overflow-hidden rounded-[14px] border border-line bg-white shadow-card">
-      {/* Phones and small tablets: one card per branch. */}
+    <section
+      aria-label="Branches"
+      className="compact:mb-24 overflow-hidden rounded-[14px] border border-line bg-white shadow-card"
+    >
+      {/* Phones and small tablets: one grouped list, three short lines per branch. */}
       <ul className="divide-y divide-[#edf2f7] md:hidden">
         {branches.map((b) => (
-          <li key={b.id} className={b.id === highlight ? "bg-[#f8fbff]" : undefined}>
-            <div className="flex flex-col gap-3 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-[15px] font-semibold text-ink">{b.name}</p>
-                  <p className="mt-0.5 font-mono text-[13px] text-muted">{b.code}</p>
-                </div>
-                <BranchStatus status={b.status} />
-              </div>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px]">
-                {showRestaurant && <Detail label="Restaurant" value={restaurantName(b.restaurantId)} wide />}
-                <Detail label="Service charge" value={formatRate(b.serviceChargeRate)} />
-                <Detail label="Tax" value={formatRate(b.taxRate)} />
-                {b.address && <Detail label="Address" value={b.address} wide />}
-              </dl>
+          <li key={b.id} className={cn("px-4 py-3.5", b.id === highlight && "bg-[#f8fbff]")}>
+            <div className="flex items-center justify-between gap-3">
+              <p className="min-w-0 truncate text-[15px] font-semibold text-ink">{b.name}</p>
+              <BranchStatus status={b.status} />
             </div>
+            <p className="mt-0.5 truncate text-[13px] text-muted">
+              <span className="font-mono">{b.code}</span>
+              {showRestaurant && ` · ${restaurantName(b.restaurantId)}`}
+              {b.address && ` · ${b.address}`}
+            </p>
+            <p className="mt-1.5 text-[13px] text-muted">
+              Service charge <span className="font-semibold tabular-nums text-ink">{formatRate(b.serviceChargeRate)}</span>
+              <span aria-hidden className="mx-2 text-[#cbd5e1]">·</span>
+              Tax <span className="font-semibold tabular-nums text-ink">{formatRate(b.taxRate)}</span>
+            </p>
           </li>
         ))}
       </ul>
@@ -209,15 +212,6 @@ function BranchList({
       </table>
 
     </section>
-  );
-}
-
-function Detail({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
-  return (
-    <div className={wide ? "col-span-2 min-w-0" : "min-w-0"}>
-      <dt className="text-xs text-[#94a3b8]">{label}</dt>
-      <dd className="truncate text-[#334155]">{value}</dd>
-    </div>
   );
 }
 
