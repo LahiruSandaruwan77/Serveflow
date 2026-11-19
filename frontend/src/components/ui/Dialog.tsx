@@ -135,7 +135,8 @@ export function Dialog({
               onClick={requestClose}
               disabled={busy}
               aria-label="Close"
-              className="-mr-2 grid h-11 w-11 place-items-center rounded-[10px] text-muted transition-transform duration-[var(--sf-duration-press)] ease-sf-out hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 active:scale-95 disabled:opacity-50"
+              // Phones close the sheet with the grab handle, the backdrop or Cancel; the X shows from 640px.
+              className="-mr-2 hidden h-11 w-11 place-items-center sm:grid rounded-[10px] text-muted transition-transform duration-[var(--sf-duration-press)] ease-sf-out hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 active:scale-95 disabled:opacity-50"
             >
               <Icon name="close" size={18} />
             </button>
