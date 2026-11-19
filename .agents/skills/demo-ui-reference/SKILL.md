@@ -140,6 +140,55 @@ The real app is `frontend/` (Next.js 16, React 19, TypeScript, Tailwind 4). When
    1366×768; dashboards at 1440 and the Demo UI breakpoints.
 8. **Compare side by side** with the running Demo UI before opening the PR.
 
+## Serveflow app style (agreed with the team)
+
+How the app applies Demo UI. New pages and components follow it by default.
+
+**Process**
+- Before a UI change, read this skill, then `impeccable`: run `scripts/impeccable context`, the
+  matching command (`distill`, `layout`, `adapt`, `polish`…) and `reference/craft-floor.md`. Run
+  `scripts/impeccable detect --json <files>` before committing.
+- If a design direction is unclear, or two tweaks have missed, show 2–3 variants with previews
+  and build the one that is picked. Don't keep guessing.
+
+**Look: simple and quiet**
+- Remove decoration that doesn't help the task: no initials tiles on list rows, no boxes around
+  each value, no nested cards, no border on icon buttons (they get a grey background on hover
+  or while open).
+- Show each thing once. The page title is in the header only, never repeated in the canvas
+  (keep an `sr-only` `<h1>`; `PageHeader` does this). The tenant shows once, in the header
+  pill. The account (avatar, name, log out) is only in the sidebar footer.
+- Keep copy short: no helper text or descriptions that restate the label.
+- Phone lists: one white grouped list with dividers. Each row has:
+  - the name (17px semibold) and the status pill;
+  - a muted line under it (code and similar);
+  - key numbers as large figures (22px bold) with small uppercase grey labels.
+
+  Rows have about 20px vertical padding.
+
+**Shell** (`TenantShell`, `Header`, `Sidebar`, `BottomNav`)
+- Below 1024px:
+  - Header: logo mark left, page name centred, notifications bell right.
+  - Bottom nav: four slots plus "More", which opens the sidebar as a drawer from the right.
+  - The primary add action is a `Fab` above the bottom nav.
+- From 1024px:
+  - An 80px icon rail that opens to 248px and pushes the content over (no overlay).
+  - Header: breadcrumb and title left, tenant pill and bell right.
+  - Content max width 1600px.
+- Active navigation items use one sliding highlight (`useActiveIndicator`).
+- Every loading state is a skeleton shaped like the real content (`Skeleton`).
+
+**Forms and controls**
+- Never ship a native browser widget's look. Use the themed primitives. For example, every
+  dropdown uses `components/ui/Select.tsx` through `SelectField`; it is searchable for long
+  lists.
+- Pick smart defaults instead of asking. For example, time zone fields pre-select the device's
+  zone (`lib/timezone.ts`).
+- Phones get bottom sheets (`Dialog`), with no close X; desktop gets centred modals.
+
+**Motion:** `transform` and `opacity` only, short (140–320ms, the `--sf-duration-*` tokens),
+and off under `prefers-reduced-motion`. App-like touch: no zoom, hidden scrollbars on touch.
+
 ## Don'ts
 
 - Don't import anything from `design/demo-ui` into `frontend/`.
