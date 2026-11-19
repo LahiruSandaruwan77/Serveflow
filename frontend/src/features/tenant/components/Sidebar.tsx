@@ -40,7 +40,7 @@ export function Sidebar({
   const groups = navFor(membership.role);
 
   return (
-    <div className="sf-rail-inner flex h-full flex-col bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+1.25rem)]">
+    <div className="flex h-full flex-col bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+1.25rem)]">
       <Link
         href={base}
         onClick={onNavigate}
@@ -56,7 +56,7 @@ export function Sidebar({
         Phones and tablets ("More" drawer): only working pages that are not already in the bottom
         bar, no group headings. Desktop keeps the full Demo UI navigation with "Soon" items.
       */}
-      <nav aria-label="Main" className="-mx-1 mt-5 flex flex-1 flex-col gap-1 overflow-y-auto px-1 pb-4 desk:gap-5">
+      <nav aria-label="Main" className="-mx-1 mt-5 flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden px-1 pb-4 desk:gap-5">
         {groups.map((group) => (
           <div
             key={group.label}
@@ -72,7 +72,7 @@ export function Sidebar({
                     <li key={item.label} className="compact:hidden">
                       <span
                         aria-disabled="true"
-                        className="sf-rail-fit flex min-h-10 cursor-default items-center gap-3 rounded-[10px] px-3 text-sm text-[#94a3b8] pointer-coarse:min-h-11"
+                        className="flex min-h-10 cursor-default items-center gap-3 overflow-hidden rounded-[10px] px-3 text-sm text-[#94a3b8] pointer-coarse:min-h-11 desk:px-[15px]"
                       >
                         <Icon name={item.icon} size={17} className="shrink-0" />
                         <span className="sf-rail-label flex-1 truncate">{item.label}</span>
@@ -92,7 +92,7 @@ export function Sidebar({
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "sf-rail-fit flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-sm font-medium pointer-coarse:min-h-11",
+                        "flex min-h-10 items-center gap-3 overflow-hidden rounded-[10px] px-3 text-sm font-medium pointer-coarse:min-h-11 desk:px-[15px]",
                         "transition-[background-color,color,transform] duration-[var(--sf-duration-press)] ease-sf-out active:scale-[0.98]",
                         "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30",
                         active
@@ -111,7 +111,7 @@ export function Sidebar({
         ))}
       </nav>
 
-      <footer className="flex items-center gap-3 border-t border-line px-1 pt-4">
+      <footer className="flex items-center gap-3 overflow-hidden border-t border-line px-1 pt-4">
         <i className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-soft text-[13px] font-extrabold not-italic text-brand">
           {initials(me.fullName)}
         </i>
@@ -178,7 +178,7 @@ function TenantSwitcher({
     </>
   );
   // Same quiet surface as the header's tenant pill: soft fill, no border, no label.
-  const box = "sf-rail-fit sf-rail-tenant flex min-h-12 w-full items-center gap-2.5 rounded-xl bg-surface-2 p-1.5 pr-2.5";
+  const box = "flex min-h-12 w-full items-center gap-2.5 overflow-hidden rounded-xl bg-surface-2 p-1.5 pr-2.5";
 
   if (!canSwitch) return <div className={box}>{body}</div>;
 

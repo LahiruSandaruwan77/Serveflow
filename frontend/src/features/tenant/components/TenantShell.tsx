@@ -43,7 +43,9 @@ const TENANT_ERRORS: Record<string, Blocked> = {
 };
 
 /** Same as the `desk:` variant in globals.css. */
-const DESKTOP = "(min-width: 1280px), (min-width: 1024px) and (pointer: fine)";
+const DESKTOP = "(min-width: 1024px)";
+/** Hover intent: how long the mouse rests on the rail before it opens. */
+const RAIL_HOVER_MS = 120;
 function useIsDesktop(): boolean {
   return useSyncExternalStore(
     (onChange) => {
@@ -126,6 +128,45 @@ function ActiveShell({
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const swipe = useSwipeToClose(drawerRef, drawerVisible, closeDrawer);
 
+  // Desktop / large-tablet rail: opens on mouse hover (after a short intent delay) and on keyboard
+  // focus, closes when the mouse or focus leaves. On touch there is no hover, so the header toggle
+  // opens it and choosing a page closes it again.
+  const [railOpen, setRailOpen] = useState(false);
+  const railTimer = useRef<number | undefined>(undefined);
+  const railByToggle = useRef(false);
+  const toggleRail = () => {
+    railByToggle.current = !railOpen;
+    setRailOpen((open) => !open);
+  };
+  const rail = {
+    onPointerEnter(event: React.PointerEvent) {
+      if (!isDesktop || event.pointerType !== "mouse") return;
+      window.clearTimeout(railTimer.current);
+      railTimer.current = window.setTimeout(() => setRailOpen(true), RAIL_HOVER_MS);
+    },
+    onPointerLeave(event: React.PointerEvent) {
+      if (!isDesktop || event.pointerType !== "mouse") return;
+      window.clearTimeout(railTimer.current);
+      if (!railByToggle.current) setRailOpen(false);
+    },
+    onFocus(event: React.FocusEvent) {
+      if (isDesktop && (event.target as HTMLElement).matches(":focus-visible")) setRailOpen(true);
+    },
+    onBlur(event: React.FocusEvent<HTMLElement>) {
+      if (isDesktop && !railByToggle.current && !event.currentTarget.contains(event.relatedTarget as Node)) {
+        setRailOpen(false);
+      }
+    },
+  };
+  const onNavigate = () => {
+    closeDrawer();
+    if (railByToggle.current) {
+      railByToggle.current = false;
+      setRailOpen(false);
+    }
+  };
+  useEffect(() => () => window.clearTimeout(railTimer.current), []);
+
   // Drawer: Escape closes it, focus moves in on open and back to the More button on close,
   // and the page behind does not scroll.
   useEffect(() => {
@@ -171,7 +212,7 @@ function ActiveShell({
       >
         Skip to content
       </a>
-      <div className="min-h-dvh bg-white">
+      <div className="sf-shell min-h-dvh bg-white" data-rail={isDesktop && railOpen ? "open" : "closed"}>
         {/* Scrim: always mounted in the phone/tablet shell so it can fade out as well as in (opacity only; no
             backdrop blur, which is costly on low-end phones). */}
         {!isDesktop && (
@@ -190,11 +231,12 @@ function ActiveShell({
           aria-label="Sidebar"
           inert={!isDesktop && !drawerOpen}
           {...swipe}
+          {...rail}
           className={cn(
             // In the phone/tablet shell: the "More" drawer, sliding in from the right (next to the More button).
             // In the desktop shell: the static left sidebar.
             "fixed inset-y-0 right-0 z-40 w-[min(86vw,320px)] overflow-hidden overscroll-contain rounded-l-[24px] transition-transform duration-[var(--sf-duration-sheet)] ease-sf-drawer",
-            // Desktop: an icon rail that opens on hover and closes by itself (.sf-rail in globals.css).
+            // Desktop and large tablets: an icon rail that opens and closes by itself (.sf-rail).
             "sf-rail desk:left-0 desk:right-auto desk:translate-x-0 desk:rounded-none",
             "touch-pan-y desk:touch-auto",
             drawerOpen ? "translate-x-0 shadow-[0_20px_50px_rgba(15,23,42,0.25)]" : "translate-x-full",
@@ -215,13 +257,13 @@ function ActiveShell({
             membership={membership}
             me={me}
             hideOnMobile={bottomItems}
-            onNavigate={closeDrawer}
+            onNavigate={onNavigate}
             onLogout={() => void onLogout()}
           />
         </aside>
 
-        <div className="desk:pl-[var(--sf-dashboard-rail-width)]">
-          <Header title={title} membership={membership} me={me} />
+        <div className="sf-shell-content">
+          <Header title={title} membership={membership} me={me} railOpen={railOpen} onToggleRail={toggleRail} />
           <main
             id="sf-main"
             tabIndex={-1}

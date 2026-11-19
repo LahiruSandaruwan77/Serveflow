@@ -29,7 +29,7 @@
   /* Dashboard shell geometry (design/demo-ui/src/dashboard.css) */
   --sf-dashboard-sidebar-width: 248px;
   /* Desktop sidebar when collapsed to an icon rail (see .sf-rail). */
-  --sf-dashboard-rail-width: 76px;
+  --sf-dashboard-rail-width: 80px;
   --sf-dashboard-header-height: 72px;
   --sf-dashboard-tablet-header-height: 64px;
   --sf-dashboard-mobile-header-height: 56px;
@@ -48,24 +48,16 @@
   --sf-duration-modal: 220ms;
   --sf-duration-sheet: 320ms;
   --sf-duration-page: 240ms;
+  --sf-duration-rail: 280ms;
 }
 
 /*
- * Shell breakpoints. `desk:` = desktop shell (static left sidebar, no bottom bar): 1280px and up, or
- * a mouse from 1024px. `compact:` = the exact opposite, the phone/tablet shell with the bottom bar,
- * which large touch tablets (e.g. a 13" iPad in portrait, 1024-1279px) keep. Keep both in sync with
- * DESKTOP in TenantShell.tsx.
+ * Shell breakpoints. `desk:` = 1024px and up: the left sidebar rail (desktops and large tablets
+ * such as a 13" iPad). `compact:` = below 1024px: phones and smaller tablets get the mobile shell
+ * with the bottom bar. Keep in sync with DESKTOP in TenantShell.tsx.
  */
-@custom-variant desk {
-  @media (min-width: 80rem), (min-width: 64rem) and (pointer: fine) {
-    @slot;
-  }
-}
-@custom-variant compact {
-  @media (max-width: 63.98rem), (max-width: 79.98rem) and (pointer: coarse), (max-width: 79.98rem) and (pointer: none) {
-    @slot;
-  }
-}
+@custom-variant desk (@media (min-width: 64rem));
+@custom-variant compact (@media (max-width: 63.98rem));
 
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -260,55 +252,43 @@ input:autofill {
 }
 
 /*
- * Desktop sidebar as an auto-hiding rail (TenantShell <aside class="sf-rail">). Collapsed it shows
- * icons only; it expands over the page while the mouse is on it, or while keyboard focus is inside
- * (:focus-visible, so a mouse click on a link does not keep it open), and closes by itself after.
- * The inner column keeps the full width, so nothing reflows while the rail opens: the <aside> only
- * clips it. Same media query as the `desk:` variant.
+ * Desktop and large-tablet sidebar rail (TenantShell: <div class="sf-shell" data-rail> around
+ * <aside class="sf-rail"> and <div class="sf-shell-content">). Collapsed it shows icons only; open,
+ * it pushes the page over instead of covering it. TenantShell decides when it is open (mouse
+ * hover, keyboard focus, or the header toggle on touch).
+ *
+ * Smoothness: the rail and the page move with the same curve and duration so they stay in step;
+ * everything inside the rail is width: 100% + nowrap, so links and the tenant box widen with it
+ * instead of snapping; labels fade in only once there is room.
  */
-@media (min-width: 80rem), (min-width: 64rem) and (pointer: fine) {
+@media (min-width: 64rem) {
+  .sf-rail,
+  .sf-shell-content {
+    transition-duration: var(--sf-duration-rail);
+    transition-timing-function: var(--sf-ease-drawer);
+  }
   .sf-rail {
     width: var(--sf-dashboard-rail-width);
-    transition:
-      width var(--sf-duration-modal) var(--sf-ease-out),
-      box-shadow var(--sf-duration-modal) var(--sf-ease-out);
+    transition-property: width;
   }
-  .sf-rail:is(:hover, :has(:focus-visible)) {
-    width: var(--sf-dashboard-sidebar-width);
-    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
-    /* A short delay so passing the mouse across the rail doesn't flash it open. */
-    transition-delay: 90ms;
+  .sf-shell-content {
+    padding-left: var(--sf-dashboard-rail-width);
+    transition-property: padding-left;
   }
-  .sf-rail > .sf-rail-inner {
+  .sf-shell[data-rail="open"] .sf-rail {
     width: var(--sf-dashboard-sidebar-width);
+  }
+  .sf-shell[data-rail="open"] .sf-shell-content {
+    padding-left: var(--sf-dashboard-sidebar-width);
   }
 
-  /* Text fades out as the rail closes and in once it has room. */
   .sf-rail :is(.sf-rail-label, .sf-rail-logo strong) {
     opacity: 0;
-    transition: opacity 120ms var(--sf-ease-out);
+    white-space: nowrap;
+    transition: opacity 90ms var(--sf-ease-out);
   }
-  .sf-rail:is(:hover, :has(:focus-visible)) :is(.sf-rail-label, .sf-rail-logo strong) {
+  .sf-shell[data-rail="open"] .sf-rail :is(.sf-rail-label, .sf-rail-logo strong) {
     opacity: 1;
-    transition-delay: 120ms;
-  }
-
-  /* Collapsed, links and the tenant box shrink to their icon so no half-cut pill shows. They snap
-     back only after the rail has finished closing (delayed 0s width change). */
-  .sf-rail .sf-rail-fit {
-    transition:
-      width 0s var(--sf-duration-modal),
-      background-color var(--sf-duration-press) var(--sf-ease-out),
-      color var(--sf-duration-press) var(--sf-ease-out),
-      transform var(--sf-duration-press) var(--sf-ease-out);
-  }
-  .sf-rail:not(:hover, :has(:focus-visible)) .sf-rail-fit {
-    width: 44px;
-  }
-  .sf-rail:not(:hover, :has(:focus-visible)) .sf-rail-fit.sf-rail-tenant {
-    width: 48px;
-  }
-  .sf-rail:is(:hover, :has(:focus-visible)) .sf-rail-fit {
-    transition-delay: 0s;
+    transition: opacity 180ms var(--sf-ease-out) 110ms;
   }
 }
