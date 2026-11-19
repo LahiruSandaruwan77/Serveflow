@@ -2,9 +2,10 @@ import Link from "next/link";
 
 import { Icon } from "@/components/ui/Icon";
 import { Logo } from "@/components/ui/Logo";
-import { membershipScope } from "@/features/auth/components/WorkspacePicker";
 import type { Me, Membership } from "@/features/auth/types";
 import { initials } from "@/lib/initials";
+
+import { TenantSwitcher } from "./TenantSwitcher";
 
 /**
  * Top bar ported from design/demo-ui `DashboardHeader` (`.dashboard-header`): breadcrumb and page
@@ -57,13 +58,10 @@ export function Header({
       </div>
 
       <div className="flex items-center gap-2">
-        {/* One quiet pill: which business and which branches this view covers. */}
-        <span className="hidden h-9 max-w-72 items-center gap-2 rounded-full bg-surface-2 px-3 text-[13px] md:flex">
-          <Icon name="store" size={15} className="shrink-0 text-muted" />
-          <b className="truncate font-semibold text-ink">{membership.tenantName}</b>
-          <span aria-hidden className="text-[#cbd5e1]">·</span>
-          <span className="shrink-0 text-muted">{membershipScope(membership)}</span>
-        </span>
+        {/* Which business and branches this view covers; switches workspace when there are several. */}
+        <div className="hidden md:block">
+          <TenantSwitcher me={me} membership={membership} variant="pill" />
+        </div>
         <span
           // The sidebar footer shows the account from 1024px, so the header avatar is phones/tablets only.
           className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-extrabold text-brand desk:hidden"
