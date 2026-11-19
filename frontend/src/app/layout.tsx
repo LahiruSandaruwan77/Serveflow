@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 
 import { ZoomGuard } from "@/components/ZoomGuard";
+import { SPLASH_SCRIPT } from "@/features/auth/authMotion";
 
 import "./globals.css";
 
@@ -34,7 +35,13 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
+    // suppressHydrationWarning: SPLASH_SCRIPT (and some browser extensions) add attributes to
+    // <html> before React hydrates.
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
+      <head>
+        {/* Before first paint: flag the auth opening splash so the form never flashes first. */}
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_SCRIPT }} />
+      </head>
       <body className="font-sans">
         <ZoomGuard />
         {children}

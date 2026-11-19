@@ -2,19 +2,31 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
+  type MouseEvent,
   type ReactNode,
 } from "react";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import { Logo } from "@/components/ui/Logo";
 import { cn } from "@/lib/cn";
 
+import {
+  coverFromBand,
+  isDesktop,
+  playSplash,
+  prefersReducedMotion,
+  uncoverToBand,
+  type OverlayParts,
+} from "../authMotion";
 import { REGISTER_STEP_LABELS } from "../registerSteps";
 import { StepList, StepProgress } from "./Stepper";
 
@@ -30,7 +42,10 @@ import { StepList, StepProgress } from "./Stepper";
  *   register, progress bar) and the form on white below; on tablets the band content lines up
  *   with the form column.
  *
- * Page content slides in from the side it comes from (`.sf-auth-swap`). Screens that are not the
+ * Motion (authMotion.ts): an opening splash once per session (full-screen navy with the logo,
+ * which shrinks into the band or panel while the form rises in) and, on phones and tablets, a
+ * "band dip" between login and register (`AuthSwitchLink`). On desktop the page content slides
+ * in from the side it comes from (`.sf-auth-swap`). Screens that are not the
  * forms (loading, workspace picker, no access) call `useAuthFramePlain()` to hide the panel's call
  * to action.
  */
@@ -39,6 +54,8 @@ type Progress = { current: number };
 type FrameApi = {
   setProgress: (p: Progress | null) => void;
   setPlain: (plain: boolean) => void;
+  /** Starts the band dip to `href`; false when it does not apply (desktop, reduced motion). */
+  dipTo: (href: string) => boolean;
 };
 
 const FrameContext = createContext<FrameApi | null>(null);
@@ -61,20 +78,128 @@ export function useAuthFramePlain() {
   }, [api]);
 }
 
+/** A link between /login and /register: on phones and tablets it runs the band dip first. */
+export function AuthSwitchLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const api = useContext(FrameContext);
+  const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    if (api?.dipTo(href)) event.preventDefault();
+  };
+  return (
+    <Link href={href} className={className} onClick={onClick}>
+      {children}
+    </Link>
+  );
+}
+
 export function AuthFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const mode = pathname.startsWith("/register") ? "register" : "login";
   const [progress, setProgress] = useState<Progress | null>(null);
   const [plain, setPlain] = useState(false);
-  const api = useMemo<FrameApi>(() => ({ setProgress, setPlain }), []);
   const current = progress?.current ?? 0;
   const register = mode === "register";
+
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const moveRef = useRef<HTMLDivElement>(null);
+  const logoRef = useRef<HTMLDivElement>(null);
+  const bandRef = useRef<HTMLElement>(null);
+  const bandLogoRef = useRef<HTMLSpanElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const panelLogoRef = useRef<HTMLSpanElement>(null);
+  const contentRef = useRef<HTMLElement>(null);
+  const dipping = useRef(false);
+
+  const parts = useCallback((): OverlayParts | null => {
+    const desk = isDesktop();
+    const target = desk ? panelRef.current : bandRef.current;
+    const targetLogo = desk ? panelLogoRef.current : bandLogoRef.current;
+    const [overlay, move, logo, content] = [
+      overlayRef.current,
+      moveRef.current,
+      logoRef.current,
+      contentRef.current,
+    ];
+    if (!overlay || !move || !logo || !content || !target || !targetLogo)
+      return null;
+    return { overlay, move, logo, target, targetLogo, content };
+  }, []);
+
+  // Opening splash: only when the inline script in the root layout flagged this page load.
+  useLayoutEffect(() => {
+    if (!document.documentElement.hasAttribute("data-sf-splash")) return;
+    const p = parts();
+    if (!p) {
+      document.documentElement.removeAttribute("data-sf-splash");
+      return;
+    }
+    return playSplash(p);
+  }, [parts]);
+
+  const dipTo = useCallback(
+    (href: string) => {
+      if (dipping.current || isDesktop() || prefersReducedMotion())
+        return false;
+      const p = parts();
+      if (!p) return false;
+      dipping.current = true;
+      void coverFromBand(p).then(() => router.push(href));
+      return true;
+    },
+    [parts, router],
+  );
+
+  // Band dip, second half: the new route is in the DOM (layout effect, before paint), so measure
+  // its band and rise onto it.
+  useLayoutEffect(() => {
+    if (!dipping.current) return;
+    const p = parts();
+    const finish = () => {
+      dipping.current = false;
+    };
+    if (p) void uncoverToBand(p).then(finish);
+    else finish();
+  }, [mode, parts]);
+
+  const api = useMemo<FrameApi>(
+    () => ({ setProgress, setPlain, dipTo }),
+    [dipTo],
+  );
 
   return (
     <FrameContext.Provider value={api}>
       <main className="flex min-h-dvh flex-col bg-white">
+        {/* Splash and band-dip overlay; hidden unless authMotion shows it. */}
+        <div
+          ref={overlayRef}
+          aria-hidden
+          className="sf-splash fixed inset-0 z-50 bg-[#0f172a]"
+        >
+          <div ref={moveRef} className="absolute inset-0">
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+              <div ref={logoRef} className="sf-splash-mark">
+                <Logo tone="light" />
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Phones and tablets: dark band. */}
-        <header className="rounded-b-[var(--sf-dashboard-canvas-radius)] bg-[#0f172a] px-5 pb-6 pt-[calc(env(safe-area-inset-top)+1.25rem)] text-white md:px-8 md:pb-8 md:pt-[calc(env(safe-area-inset-top)+2rem)] desk:hidden">
+        <header
+          ref={bandRef}
+          className="rounded-b-[var(--sf-dashboard-canvas-radius)] bg-[#0f172a] px-5 pb-6 pt-[calc(env(safe-area-inset-top)+1.25rem)] text-white md:px-8 md:pb-8 md:pt-[calc(env(safe-area-inset-top)+2rem)] desk:hidden"
+        >
           <div
             className={cn(
               "mx-auto",
@@ -82,14 +207,16 @@ export function AuthFrame({ children }: { children: ReactNode }) {
             )}
           >
             <div className="flex items-center justify-between gap-4">
-              <Logo tone="light" />
+              <span ref={bandLogoRef} className="inline-flex">
+                <Logo tone="light" />
+              </span>
               {register && (
-                <Link
+                <AuthSwitchLink
                   href="/login"
                   className="rounded text-sm font-semibold text-[#93c5fd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                 >
                   Log in
-                </Link>
+                </AuthSwitchLink>
               )}
             </div>
             {register && (
@@ -109,8 +236,13 @@ export function AuthFrame({ children }: { children: ReactNode }) {
               : "translate3d(0, 0, 0)",
           }}
         >
-          <div className="flex h-full flex-col overflow-hidden rounded-[28px] bg-[#0f172a] p-10 text-white">
-            <Logo tone="light" />
+          <div
+            ref={panelRef}
+            className="flex h-full flex-col overflow-hidden rounded-[28px] bg-[#0f172a] p-10 text-white"
+          >
+            <span ref={panelLogoRef} className="inline-flex self-start">
+              <Logo tone="light" />
+            </span>
             <div className="relative flex-1">
               <PanelPane show={!register}>
                 <p className="max-w-[16ch] text-[34px] font-bold leading-[1.12] tracking-[-0.03em]">
@@ -140,8 +272,9 @@ export function AuthFrame({ children }: { children: ReactNode }) {
         </aside>
 
         <section
+          ref={contentRef}
           className={cn(
-            "flex flex-1 flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-8 md:px-8 md:pt-12 desk:px-12 desk:pb-6 desk:pt-10",
+            "sf-auth-content flex flex-1 flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-8 md:px-8 md:pt-12 desk:px-12 desk:pb-6 desk:pt-10",
             register ? "desk:mr-[40%]" : "desk:ml-[40%]",
           )}
         >

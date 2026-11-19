@@ -187,6 +187,13 @@ How the app applies Demo UI. New pages and components follow it by default.
 - Phones and tablets (<1024px, iPad Mini and Surface included): the mobile layout. A dark band
   on top (logo, "Log in" link, step progress bar) with the canvas curve, and the form on white
   below; on tablets the band content lines up with the form column.
+- Opening splash, once per browser session (`features/auth/authMotion.ts`): full-screen navy
+  with the logo in the middle (its bars grow in), which then shrinks into the band (phones,
+  tablets) or the desktop panel while the logo flies into place and the form rises in (~1.3s).
+  A head script sets `html[data-sf-splash]` before first paint so the form never flashes.
+- Phones and tablets, login <-> register: "band dip". The band drops to cover the screen with
+  the logo, the route changes underneath, and it rises onto the new form (`AuthSwitchLink`).
+  Reduced motion skips both.
 - Pages render only their form; non-form screens (loading, workspace picker, no access) call
   `useAuthFramePlain()`. Fields enter one after another (`.sf-stagger`); completed steps pop a
   check mark and fill the connecting line.

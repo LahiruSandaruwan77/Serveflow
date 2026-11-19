@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -15,7 +14,7 @@ import { errorMessage, fieldErrors } from "@/lib/api/problem";
 import { useAuth } from "../AuthProvider";
 import { landingFor, safeNext, type Landing } from "../landing";
 import type { Me } from "../types";
-import { useAuthFramePlain } from "./AuthFrame";
+import { AuthSwitchLink, useAuthFramePlain } from "./AuthFrame";
 import { AuthHeading, AuthLoading } from "./AuthLayout";
 import { MustChangePasswordNotice } from "./MustChangePasswordNotice";
 import { WorkspaceList } from "./WorkspacePicker";
@@ -143,12 +142,12 @@ function LoginForm({
         {/* Desktop switches from the panel instead. */}
         <p className="mt-2 text-center text-sm text-muted desk:hidden">
           New to Serveflow?{" "}
-          <Link
+          <AuthSwitchLink
             href="/register"
             className="rounded font-semibold text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
           >
             Create a business account
-          </Link>
+          </AuthSwitchLink>
         </p>
       </form>
     </>
