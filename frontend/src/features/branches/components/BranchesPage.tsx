@@ -151,7 +151,7 @@ function BranchList({
       aria-label="Branches"
       className="compact:mb-24 overflow-hidden rounded-[14px] border border-line bg-white shadow-card"
     >
-      {/* Phones and small tablets: one grouped list, two lines per branch (address is in the table). */}
+      {/* Phones and small tablets: name and status, code, then the two rates as large numbers. */}
       <ul className="divide-y divide-[#edf2f7] md:hidden">
         {branches.map((b) => (
           <li key={b.id} className={cn("px-4 py-5", b.id === highlight && "bg-[#f8fbff]")}>
@@ -159,11 +159,14 @@ function BranchList({
               <p className="min-w-0 truncate text-[17px] font-semibold tracking-[-0.01em] text-ink">{b.name}</p>
               <BranchStatus status={b.status} />
             </div>
-            <p className="mt-2.5 truncate text-[15px] tabular-nums text-muted">
+            <p className="mt-1 truncate text-sm text-muted">
               {b.code}
               {showRestaurant && ` · ${restaurantName(b.restaurantId)}`}
-              {` · Service ${formatRate(b.serviceChargeRate)} · Tax ${formatRate(b.taxRate)}`}
             </p>
+            <dl className="mt-4 grid grid-cols-2 gap-4">
+              <Rate label="Service charge" value={formatRate(b.serviceChargeRate)} />
+              <Rate label="Tax" value={formatRate(b.taxRate)} />
+            </dl>
           </li>
         ))}
       </ul>
@@ -207,6 +210,15 @@ function BranchList({
       </table>
 
     </section>
+  );
+}
+
+function Rate({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[11px] font-bold uppercase tracking-[0.05em] text-[#94a3b8]">{label}</dt>
+      <dd className="mt-0.5 text-[22px] font-bold leading-tight tabular-nums tracking-[-0.02em] text-ink">{value}</dd>
+    </div>
   );
 }
 

@@ -22,7 +22,15 @@ export function BranchesSkeleton({ withHeader = false }: { withHeader?: boolean 
                 <Skeleton className="h-4 w-2/5" />
                 <Skeleton className="h-6 w-16 rounded-full" />
               </div>
-              <Skeleton className="h-3.5 w-3/4" />
+              <Skeleton className="h-3.5 w-16" />
+              <div className="mt-1.5 grid grid-cols-2 gap-4">
+                {Array.from({ length: 2 }, (_, j) => (
+                  <div key={j} className="flex flex-col gap-1.5">
+                    <Skeleton className="h-3 w-24" />
+                    <Skeleton className="h-6 w-12" />
+                  </div>
+                ))}
+              </div>
             </li>
           ))}
         </ul>
