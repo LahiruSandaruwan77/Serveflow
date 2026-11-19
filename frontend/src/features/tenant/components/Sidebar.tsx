@@ -40,11 +40,11 @@ export function Sidebar({
   const groups = navFor(membership.role);
 
   return (
-    <div className="flex h-full flex-col bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+1.25rem)]">
+    <div className="sf-rail-inner flex h-full flex-col bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+1.25rem)]">
       <Link
         href={base}
         onClick={onNavigate}
-        className="mb-5 self-start rounded-lg px-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30"
+        className="sf-rail-logo mb-5 self-start rounded-lg px-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30"
         aria-label="Serveflow dashboard"
       >
         <Logo className="origin-left scale-[0.86]" />
@@ -62,7 +62,7 @@ export function Sidebar({
             key={group.label}
             className={cn("flex flex-col gap-1 desk:gap-0.5", group.items.every((i) => i.path === undefined || hideOnMobile.includes(i.label)) && "compact:hidden")}
           >
-            <p className="px-3 pb-1.5 text-[11px] font-extrabold uppercase tracking-[0.07em] text-[#94a3b8] compact:hidden">
+            <p className="sf-rail-label whitespace-nowrap px-3 pb-1.5 text-[11px] font-extrabold uppercase tracking-[0.07em] text-[#94a3b8] compact:hidden">
               {group.label}
             </p>
             <ul className="flex flex-col gap-0.5">
@@ -72,11 +72,11 @@ export function Sidebar({
                     <li key={item.label} className="compact:hidden">
                       <span
                         aria-disabled="true"
-                        className="flex min-h-10 cursor-default items-center gap-3 rounded-[10px] px-3 text-sm text-[#94a3b8] pointer-coarse:min-h-11"
+                        className="sf-rail-fit flex min-h-10 cursor-default items-center gap-3 rounded-[10px] px-3 text-sm text-[#94a3b8] pointer-coarse:min-h-11"
                       >
-                        <Icon name={item.icon} size={17} />
-                        <span className="flex-1 truncate">{item.label}</span>
-                        <em className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-bold not-italic uppercase tracking-wide text-[#94a3b8]">
+                        <Icon name={item.icon} size={17} className="shrink-0" />
+                        <span className="sf-rail-label flex-1 truncate">{item.label}</span>
+                        <em className="sf-rail-label rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-bold not-italic uppercase tracking-wide text-[#94a3b8]">
                           Soon
                         </em>
                       </span>
@@ -92,7 +92,7 @@ export function Sidebar({
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-sm font-medium pointer-coarse:min-h-11",
+                        "sf-rail-fit flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-sm font-medium pointer-coarse:min-h-11",
                         "transition-[background-color,color,transform] duration-[var(--sf-duration-press)] ease-sf-out active:scale-[0.98]",
                         "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30",
                         active
@@ -100,8 +100,8 @@ export function Sidebar({
                           : "text-muted hover:bg-brand-subtle hover:text-brand",
                       )}
                     >
-                      <Icon name={item.icon} size={17} />
-                      <span className="flex-1 truncate">{item.label}</span>
+                      <Icon name={item.icon} size={17} className="shrink-0" />
+                      <span className="sf-rail-label flex-1 truncate">{item.label}</span>
                     </Link>
                   </li>
                 );
@@ -115,14 +115,14 @@ export function Sidebar({
         <i className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-soft text-[13px] font-extrabold not-italic text-brand">
           {initials(me.fullName)}
         </i>
-        <span className="flex min-w-0 flex-1 flex-col">
+        <span className="sf-rail-label flex min-w-0 flex-1 flex-col">
           <b className="truncate text-sm font-semibold text-ink">{me.fullName}</b>
           <small className="text-xs uppercase tracking-wide text-[#94a3b8]">{roleLabels[membership.role]}</small>
         </span>
         <button
           type="button"
           onClick={onLogout}
-          className="grid h-11 w-11 place-items-center rounded-[10px] text-muted transition-[background-color,color,transform] duration-[var(--sf-duration-press)] ease-sf-out hover:bg-[#fef2f2] hover:text-error focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 active:scale-95"
+          className="sf-rail-label grid h-11 w-11 place-items-center rounded-[10px] text-muted transition-[background-color,color,transform] duration-[var(--sf-duration-press)] ease-sf-out hover:bg-[#fef2f2] hover:text-error focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 active:scale-95"
           aria-label="Log out"
           title="Log out"
         >
@@ -168,16 +168,17 @@ function TenantSwitcher({
 
   const body = (
     <>
-      <i className="grid h-9 w-9 shrink-0 place-items-center rounded-[9px] bg-brand-soft text-xs font-extrabold not-italic text-brand">
+      <i className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-white text-xs font-extrabold not-italic text-brand shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
         {initials(membership.tenantName)}
       </i>
-      <span className="flex min-w-0 flex-1 flex-col text-left">
-        <small className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#94a3b8]">Active tenant</small>
+      <span className="sf-rail-label flex min-w-0 flex-1 flex-col text-left leading-tight">
         <b className="truncate text-sm font-semibold text-ink">{membership.tenantName}</b>
+        <small className="truncate text-xs text-muted">{membershipScope(membership)}</small>
       </span>
     </>
   );
-  const box = "flex min-h-14 w-full items-center gap-2.5 rounded-xl border border-line bg-[#f8fbff] p-2";
+  // Same quiet surface as the header's tenant pill: soft fill, no border, no label.
+  const box = "sf-rail-fit sf-rail-tenant flex min-h-12 w-full items-center gap-2.5 rounded-xl bg-surface-2 p-1.5 pr-2.5";
 
   if (!canSwitch) return <div className={box}>{body}</div>;
 
@@ -190,7 +191,7 @@ function TenantSwitcher({
         onClick={() => setOpen((o) => !o)}
         className={cn(
           box,
-          "transition-[border-color,transform] duration-[var(--sf-duration-press)] ease-sf-out hover:border-[#93c5fd] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 active:scale-[0.98]",
+          "transition-[background-color,transform] duration-[var(--sf-duration-press)] ease-sf-out hover:bg-brand-subtle focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 active:scale-[0.98]",
         )}
       >
         {body}
@@ -198,7 +199,7 @@ function TenantSwitcher({
         <Icon
           name="chevronDown"
           size={16}
-          className={cn("text-[#94a3b8] transition-transform duration-200", open && "rotate-180")}
+          className={cn("sf-rail-label shrink-0 text-[#94a3b8] transition-transform duration-200", open && "rotate-180")}
         />
       </button>
       {panel.mounted && (

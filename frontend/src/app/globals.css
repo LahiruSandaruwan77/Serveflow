@@ -28,6 +28,8 @@
 
   /* Dashboard shell geometry (design/demo-ui/src/dashboard.css) */
   --sf-dashboard-sidebar-width: 248px;
+  /* Desktop sidebar when collapsed to an icon rail (see .sf-rail). */
+  --sf-dashboard-rail-width: 76px;
   --sf-dashboard-header-height: 72px;
   --sf-dashboard-tablet-header-height: 64px;
   --sf-dashboard-mobile-header-height: 56px;
@@ -254,5 +256,59 @@ input:autofill {
   }
   *::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/*
+ * Desktop sidebar as an auto-hiding rail (TenantShell <aside class="sf-rail">). Collapsed it shows
+ * icons only; it expands over the page while the mouse is on it, or while keyboard focus is inside
+ * (:focus-visible, so a mouse click on a link does not keep it open), and closes by itself after.
+ * The inner column keeps the full width, so nothing reflows while the rail opens: the <aside> only
+ * clips it. Same media query as the `desk:` variant.
+ */
+@media (min-width: 80rem), (min-width: 64rem) and (pointer: fine) {
+  .sf-rail {
+    width: var(--sf-dashboard-rail-width);
+    transition:
+      width var(--sf-duration-modal) var(--sf-ease-out),
+      box-shadow var(--sf-duration-modal) var(--sf-ease-out);
+  }
+  .sf-rail:is(:hover, :has(:focus-visible)) {
+    width: var(--sf-dashboard-sidebar-width);
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+    /* A short delay so passing the mouse across the rail doesn't flash it open. */
+    transition-delay: 90ms;
+  }
+  .sf-rail > .sf-rail-inner {
+    width: var(--sf-dashboard-sidebar-width);
+  }
+
+  /* Text fades out as the rail closes and in once it has room. */
+  .sf-rail :is(.sf-rail-label, .sf-rail-logo strong) {
+    opacity: 0;
+    transition: opacity 120ms var(--sf-ease-out);
+  }
+  .sf-rail:is(:hover, :has(:focus-visible)) :is(.sf-rail-label, .sf-rail-logo strong) {
+    opacity: 1;
+    transition-delay: 120ms;
+  }
+
+  /* Collapsed, links and the tenant box shrink to their icon so no half-cut pill shows. They snap
+     back only after the rail has finished closing (delayed 0s width change). */
+  .sf-rail .sf-rail-fit {
+    transition:
+      width 0s var(--sf-duration-modal),
+      background-color var(--sf-duration-press) var(--sf-ease-out),
+      color var(--sf-duration-press) var(--sf-ease-out),
+      transform var(--sf-duration-press) var(--sf-ease-out);
+  }
+  .sf-rail:not(:hover, :has(:focus-visible)) .sf-rail-fit {
+    width: 44px;
+  }
+  .sf-rail:not(:hover, :has(:focus-visible)) .sf-rail-fit.sf-rail-tenant {
+    width: 48px;
+  }
+  .sf-rail:is(:hover, :has(:focus-visible)) .sf-rail-fit {
+    transition-delay: 0s;
   }
 }

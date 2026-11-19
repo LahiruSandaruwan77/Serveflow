@@ -194,7 +194,8 @@ function ActiveShell({
             // In the phone/tablet shell: the "More" drawer, sliding in from the right (next to the More button).
             // In the desktop shell: the static left sidebar.
             "fixed inset-y-0 right-0 z-40 w-[min(86vw,320px)] overflow-hidden overscroll-contain rounded-l-[24px] transition-transform duration-[var(--sf-duration-sheet)] ease-sf-drawer",
-            "desk:left-0 desk:right-auto desk:w-[var(--sf-dashboard-sidebar-width)] desk:translate-x-0 desk:rounded-none desk:transition-none",
+            // Desktop: an icon rail that opens on hover and closes by itself (.sf-rail in globals.css).
+            "sf-rail desk:left-0 desk:right-auto desk:translate-x-0 desk:rounded-none",
             "touch-pan-y desk:touch-auto",
             drawerOpen ? "translate-x-0 shadow-[0_20px_50px_rgba(15,23,42,0.25)]" : "translate-x-full",
           )}
@@ -219,7 +220,7 @@ function ActiveShell({
           />
         </aside>
 
-        <div className="desk:pl-[var(--sf-dashboard-sidebar-width)]">
+        <div className="desk:pl-[var(--sf-dashboard-rail-width)]">
           <Header title={title} membership={membership} me={me} />
           <main
             id="sf-main"
@@ -249,14 +250,14 @@ function ActiveShell({
 function ShellLoading() {
   return (
     <div className="min-h-dvh bg-white" role="status" aria-label="Loading your dashboard">
-      <div className="fixed inset-y-0 left-0 hidden w-[var(--sf-dashboard-sidebar-width)] flex-col gap-3 px-4 pt-5 desk:flex">
-        <Skeleton className="h-8 w-32" />
+      <div className="fixed inset-y-0 left-0 hidden w-[var(--sf-dashboard-rail-width)] flex-col gap-3 px-4 pt-5 desk:flex">
+        <Skeleton className="h-8 w-8" />
         <Skeleton className="mt-3 h-14 w-full rounded-xl" />
         {Array.from({ length: 6 }, (_, i) => (
           <Skeleton key={i} className="h-9 w-full" />
         ))}
       </div>
-      <div className="desk:pl-[var(--sf-dashboard-sidebar-width)]">
+      <div className="desk:pl-[var(--sf-dashboard-rail-width)]">
         <div className="flex h-14 items-center px-4 sm:h-16 desk:h-[72px] desk:px-8">
           <Skeleton className="h-6 w-40" />
         </div>
