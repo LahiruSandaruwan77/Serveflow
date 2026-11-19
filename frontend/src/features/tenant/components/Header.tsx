@@ -8,8 +8,8 @@ import { initials } from "@/lib/initials";
 
 /**
  * Top bar ported from design/demo-ui `DashboardHeader` (`.dashboard-header`): breadcrumb and page
- * title, tenant and scope chips, avatar. Below 1024px navigation lives in the bottom bar
- * (BottomNav), so the left side shows the logo mark and the page name (no menu button). The chips hide below 760px.
+ * title, one tenant · scope pill, avatar. Below 1024px navigation lives in the bottom bar
+ * (BottomNav), so the left side shows the logo mark and the page name (no menu button). The pill hides below 768px.
  */
 export function Header({
   title,
@@ -42,8 +42,13 @@ export function Header({
       </div>
 
       <div className="flex items-center gap-2">
-        <Chip label="Tenant" value={membership.tenantName} badge={initials(membership.tenantName)} />
-        <Chip label="Scope" value={membershipScope(membership)} badge={<Icon name="store" size={13} />} />
+        {/* One quiet pill: which business and which branches this view covers. */}
+        <span className="hidden h-9 max-w-72 items-center gap-2 rounded-full bg-surface-2 px-3 text-[13px] md:flex">
+          <Icon name="store" size={15} className="shrink-0 text-muted" />
+          <b className="truncate font-semibold text-ink">{membership.tenantName}</b>
+          <span aria-hidden className="text-[#cbd5e1]">·</span>
+          <span className="shrink-0 text-muted">{membershipScope(membership)}</span>
+        </span>
         <span
           className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-extrabold text-brand"
           title={me.fullName}
@@ -53,19 +58,5 @@ export function Header({
         </span>
       </div>
     </header>
-  );
-}
-
-function Chip({ label, value, badge }: { label: string; value: string; badge: React.ReactNode }) {
-  return (
-    <span className="hidden min-h-11 items-center gap-2 rounded-[10px] border border-line bg-white px-2 py-1 md:flex">
-      <i className="grid h-7 w-7 place-items-center rounded-lg bg-brand-soft text-[11px] font-extrabold not-italic text-brand">
-        {badge}
-      </i>
-      <span className="flex max-w-40 flex-col pr-1">
-        <small className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#94a3b8]">{label}</small>
-        <b className="truncate text-[13px] font-semibold text-ink">{value}</b>
-      </span>
-    </span>
   );
 }
