@@ -176,6 +176,45 @@ input:autofill {
 }
 
 /*
+ * Form fields arrive one after another (auth forms, wizard steps): a short rise on first paint, or
+ * a slide from the side the wizard moves toward (`data-direction`). 35ms apart, first six only, so
+ * the whole group lands inside ~420ms. Transform + opacity only.
+ */
+@keyframes sf-stagger-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--sf-stagger-x, 0), var(--sf-stagger-y, 8px), 0);
+  }
+}
+.sf-stagger > * {
+  animation: sf-stagger-in var(--sf-duration-page) var(--sf-ease-out) backwards;
+}
+.sf-stagger[data-direction="forward"] {
+  --sf-stagger-x: 20px;
+  --sf-stagger-y: 0px;
+}
+.sf-stagger[data-direction="back"] {
+  --sf-stagger-x: -20px;
+  --sf-stagger-y: 0px;
+}
+.sf-stagger > :nth-child(2) { animation-delay: 35ms; }
+.sf-stagger > :nth-child(3) { animation-delay: 70ms; }
+.sf-stagger > :nth-child(4) { animation-delay: 105ms; }
+.sf-stagger > :nth-child(5) { animation-delay: 140ms; }
+.sf-stagger > :nth-child(n + 6) { animation-delay: 175ms; }
+
+/* A completed step's check mark pops in (from 0.6, never from 0). */
+@keyframes sf-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.sf-pop-in {
+  animation: sf-pop-in 200ms var(--sf-ease-out) backwards;
+}
+
+/*
  * Dialog (components/ui/Dialog.tsx), on the native <dialog>. Centered modal from 640px: fades and
  * scales from 0.96 (never from 0). Phones: a bottom sheet that slides up with the drawer curve.
  * Enter uses @starting-style, exit uses [data-state="closed"] while the dialog is still open.

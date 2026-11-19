@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { Icon } from "@/components/ui/Icon";
 import { StatusPill } from "@/components/ui/StatusPill";
+import { cn } from "@/lib/cn";
 import { initials } from "@/lib/initials";
 
 import { roleLabels, type Membership } from "../types";
@@ -22,13 +23,15 @@ export function WorkspaceList({
   memberships,
   currentTenantId,
   onChoose,
+  className,
 }: {
   memberships: Membership[];
   currentTenantId?: string;
   onChoose?: () => void;
+  className?: string;
 }) {
   return (
-    <ul className="flex flex-col gap-2.5">
+    <ul className={cn("flex flex-col gap-2.5", className)}>
       {memberships.map((m) => {
         const current = m.tenantId === currentTenantId;
         return (

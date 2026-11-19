@@ -9,14 +9,13 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { PasswordField, TextField } from "@/components/ui/Field";
 import { FormAlert } from "@/components/ui/FormAlert";
 import { Icon } from "@/components/ui/Icon";
-import { Logo } from "@/components/ui/Logo";
 import { ApiError } from "@/lib/api/client";
 import { errorMessage, fieldErrors } from "@/lib/api/problem";
 
 import { useAuth } from "../AuthProvider";
 import { landingFor, safeNext, type Landing } from "../landing";
 import type { Me } from "../types";
-import { AuthCard, AuthHeading, AuthLoading, AuthPage } from "./AuthLayout";
+import { AuthAsideTitle, AuthHeading, AuthLoading, AuthSplit } from "./AuthLayout";
 import { MustChangePasswordNotice } from "./MustChangePasswordNotice";
 import { WorkspaceList } from "./WorkspacePicker";
 
@@ -38,7 +37,10 @@ function destination(me: Me, next: string | null): Landing {
   return target ? { kind: "redirect", href: target } : landingFor(me);
 }
 
-/** `/login` (FR-001, FR-003, FR-070). Ported from design/demo-ui AUTH-01 and AUTH-06. */
+/**
+ * `/login` (FR-001, FR-003, FR-070). Ported from design/demo-ui AUTH-01 and AUTH-06 in the split
+ * frame (`AuthSplit`): the dark AUTH-01 panel on the left, the form on white on the right.
+ */
 export function LoginScreen({ next }: { next: string | null }) {
   const { status, me, login, logout } = useAuth();
   const router = useRouter();
@@ -102,83 +104,72 @@ function LoginForm({
   }
 
   return (
-    <AuthPage>
-      <AuthCard tone="dark" className="flex min-h-dvh flex-col sm:min-h-[560px]">
-        <Logo tone="light" />
-        <div className="my-auto w-full pt-12 sm:pt-10">
-          <AuthHeading tone="dark" title="Welcome back" />
-          <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-            <FormAlert tone="error">{formError}</FormAlert>
-            {sessionUnavailable && !formError && (
-              <FormAlert tone="warning">
-                We couldn&apos;t check your saved session. You can still sign in.
-              </FormAlert>
-            )}
-            <TextField
-              ref={emailRef}
-              appearance="dark"
-              label="Email address"
-              name="email"
-              type="email"
-              autoComplete="username"
-              inputMode="email"
-              autoCapitalize="none"
-              spellCheck={false}
-              placeholder="you@restaurant.lk"
-              value={values.email}
-              onChange={update("email")}
-              error={errors.email}
-              required
-            />
-            <PasswordField
-              ref={passwordRef}
-              appearance="dark"
-              label="Password"
-              name="password"
-              autoComplete="current-password"
-              value={values.password}
-              onChange={update("password")}
-              error={errors.password}
-              required
-            />
-            <Button type="submit" size="lg" block pending={pending} pendingLabel="Signing in…" className="mt-2">
-              Sign in
-            </Button>
-          </form>
-          <p className="mt-6 text-center text-sm text-[#94a3b8]">
-            New to Serveflow?{" "}
-            <Link
-              href="/register"
-              className="rounded font-semibold text-[#93c5fd] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
-            >
-              Create a business account
-            </Link>
-          </p>
-        </div>
-      </AuthCard>
-    </AuthPage>
+    <AuthSplit
+      aside={<AuthAsideTitle>Every order, table and branch in one place.</AuthAsideTitle>}
+    >
+      <AuthHeading title="Welcome back" />
+      <form onSubmit={submit} noValidate className="sf-stagger flex flex-col gap-4">
+        <FormAlert tone="error">{formError}</FormAlert>
+        {sessionUnavailable && !formError && (
+          <FormAlert tone="warning">We couldn&apos;t check your saved session. You can still sign in.</FormAlert>
+        )}
+        <TextField
+          ref={emailRef}
+          label="Email address"
+          name="email"
+          type="email"
+          autoComplete="username"
+          inputMode="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="you@restaurant.lk"
+          value={values.email}
+          onChange={update("email")}
+          error={errors.email}
+          required
+        />
+        <PasswordField
+          ref={passwordRef}
+          label="Password"
+          name="password"
+          autoComplete="current-password"
+          value={values.password}
+          onChange={update("password")}
+          error={errors.password}
+          required
+        />
+        <Button type="submit" size="lg" block pending={pending} pendingLabel="Signing in…" className="mt-2">
+          Sign in
+        </Button>
+        <p className="mt-2 text-center text-sm text-muted">
+          New to Serveflow?{" "}
+          <Link
+            href="/register"
+            className="rounded font-semibold text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+          >
+            Create a business account
+          </Link>
+        </p>
+      </form>
+    </AuthSplit>
   );
 }
 
 function ChooseWorkspace({ me, onLogout }: { me: Me; onLogout: () => Promise<void> }) {
   return (
-    <AuthPage>
-      <AuthCard>
-        <Logo className="mb-10" />
-        <AuthHeading title="Choose a workspace" />
-        {me.mustChangePassword && <MustChangePasswordNotice className="mb-5" />}
-        <WorkspaceList memberships={me.memberships} />
-        <SignedInAs me={me} onLogout={onLogout} />
-      </AuthCard>
-    </AuthPage>
+    <AuthSplit aside={<AuthAsideTitle>Pick where you&apos;re working today.</AuthAsideTitle>}>
+      <AuthHeading title="Choose a workspace" />
+      {me.mustChangePassword && <MustChangePasswordNotice className="mb-5" />}
+      <WorkspaceList memberships={me.memberships} className="sf-stagger" />
+      <SignedInAs me={me} onLogout={onLogout} />
+    </AuthSplit>
   );
 }
 
 function NoRestaurantAccess({ onLogout }: { onLogout: () => Promise<void> }) {
   return (
-    <AuthPage>
-      <AuthCard className="text-center">
-        <Logo className="mb-10" />
+    <AuthSplit aside={<AuthAsideTitle>Every order, table and branch in one place.</AuthAsideTitle>}>
+      <div className="text-center">
         <i className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-brand-subtle text-brand">
           <Icon name="store" size={24} />
         </i>
@@ -195,8 +186,8 @@ function NoRestaurantAccess({ onLogout }: { onLogout: () => Promise<void> }) {
             Log out
           </Button>
         </div>
-      </AuthCard>
-    </AuthPage>
+      </div>
+    </AuthSplit>
   );
 }
 

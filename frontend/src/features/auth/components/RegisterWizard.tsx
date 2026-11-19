@@ -8,7 +8,6 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { PasswordField, SelectField, TextAreaField, TextField } from "@/components/ui/Field";
 import { FormAlert } from "@/components/ui/FormAlert";
-import { Logo } from "@/components/ui/Logo";
 import { ApiError } from "@/lib/api/client";
 import { errorMessage, fieldErrors } from "@/lib/api/problem";
 import { cn } from "@/lib/cn";
@@ -17,8 +16,8 @@ import { timeZoneOptions, useDeviceTimeZone } from "@/lib/timezone";
 
 import { useAuth } from "../AuthProvider";
 import { registerBusiness, type RegisterBusinessRequest } from "../api";
-import { AuthCard, AuthPage } from "./AuthLayout";
-import { Stepper } from "./Stepper";
+import { AuthSplit } from "./AuthLayout";
+import { StepList, StepProgress } from "./Stepper";
 
 /*
  * `/register` (UC-01, FR-009). Four steps in the pattern of design/demo-ui AUTH-04 ("Set up your
@@ -257,132 +256,134 @@ export function RegisterWizard() {
   const current = steps[step];
   const isLast = step === steps.length - 1;
 
+  const labels = steps.map((s) => s.label);
+  const loginLink = (tone: "light" | "dark") => (
+    <Link
+      href="/login"
+      className={cn(
+        "rounded font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent",
+        tone === "dark" ? "text-[#93c5fd]" : "text-brand",
+      )}
+    >
+      Log in
+    </Link>
+  );
+
   return (
-    <AuthPage wide>
-      <AuthCard width="lg">
-        <div className="mb-9 flex items-center justify-between gap-4">
-          <Logo />
-          <p className="hidden text-sm text-muted sm:block">
-            Have an account?{" "}
-            <Link href="/login" className="font-semibold text-brand hover:underline">
-              Log in
-            </Link>
-          </p>
-        </div>
+    <AuthSplit
+      width="lg"
+      aside={<StepList steps={labels} current={step} />}
+      band={<StepProgress steps={labels} current={step} />}
+      bandEnd={<span className="text-sm">{loginLink("dark")}</span>}
+    >
+      <p className="mb-6 hidden text-right text-sm text-muted md:block">Have an account? {loginLink("light")}</p>
 
-        <Stepper steps={steps.map((s) => s.label)} current={step} />
-
-        <div key={`head-${step}`} className="sf-step-enter" data-direction={direction}>
+      <div key={`head-${step}`} className="sf-step-enter" data-direction={direction}>
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="mt-8 text-[24px] font-bold leading-tight tracking-[-0.025em] outline-none sm:text-[26px]"
+          className="text-[26px] font-bold leading-tight tracking-[-0.025em] text-ink outline-none sm:text-[28px]"
         >
           {current.title}
         </h1>
-        </div>
+      </div>
 
-        <form ref={formRef} onSubmit={submit} noValidate className="mt-7">
-          <FormAlert tone="error" className="mb-5">
-            {formError}
-          </FormAlert>
+      <form ref={formRef} onSubmit={submit} noValidate className="mt-7">
+        <FormAlert tone="error" className="mb-5">
+          {formError}
+        </FormAlert>
 
-          <div key={`fields-${step}`} className="sf-step-enter" data-direction={direction}>
-          {step === 0 && (
-            <Grid>
-              <TextField label="Full name" autoComplete="name" required {...prop("owner.fullName")} containerClassName="sm:col-span-2" />
-              <TextField
-                label="Email address"
-                type="email"
-                autoComplete="email"
-                inputMode="email"
-                autoCapitalize="none"
-                spellCheck={false}
-                placeholder="you@restaurant.lk"
-                required
-                {...prop("owner.email")}
-              />
-              <TextField label="Phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="+94 77 123 4567" {...prop("owner.phone")} />
-              <PasswordField
-                label="Password"
-                autoComplete="new-password"
-                helper="At least 8 characters."
-                required
-                {...prop("owner.password")}
-                containerClassName="sm:col-span-2"
-              />
-            </Grid>
-          )}
+        {step === 0 && (
+          <Grid key="step-0" direction={direction}>
+            <TextField label="Full name" autoComplete="name" required {...prop("owner.fullName")} containerClassName="@[30rem]:col-span-2" />
+            <TextField
+              label="Email address"
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="you@restaurant.lk"
+              required
+              {...prop("owner.email")}
+            />
+            <TextField label="Phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="+94 77 123 4567" {...prop("owner.phone")} />
+            <PasswordField
+              label="Password"
+              autoComplete="new-password"
+              helper="At least 8 characters."
+              required
+              {...prop("owner.password")}
+              containerClassName="@[30rem]:col-span-2"
+            />
+          </Grid>
+        )}
 
-          {step === 1 && (
-            <Grid>
-              <TextField label="Business name" autoComplete="organization" placeholder="FoodHub Group" required {...prop("business.name")} containerClassName="sm:col-span-2" />
-              <SelectField
-                label="Currency"
-                options={CURRENCIES.map(([value, label]) => ({ value, label }))}
-                {...prop("business.currencyCode")}
-              />
-              <SelectField
-                label="Time zone"
-                searchPlaceholder="Search time zones"
-                options={timeZones}
-                {...prop("business.timezone")}
-                value={values["business.timezone"] || deviceZone}
-              />
-            </Grid>
-          )}
+        {step === 1 && (
+          <Grid key="step-1" direction={direction}>
+            <TextField label="Business name" autoComplete="organization" placeholder="FoodHub Group" required {...prop("business.name")} containerClassName="@[30rem]:col-span-2" />
+            <SelectField
+              label="Currency"
+              options={CURRENCIES.map(([value, label]) => ({ value, label }))}
+              {...prop("business.currencyCode")}
+            />
+            <SelectField
+              label="Time zone"
+              searchPlaceholder="Search time zones"
+              options={timeZones}
+              {...prop("business.timezone")}
+              value={values["business.timezone"] || deviceZone}
+            />
+          </Grid>
+        )}
 
-          {step === 2 && (
-            <Grid>
-              <TextField label="Restaurant name" placeholder="Burger House" required {...prop("restaurant.name")} containerClassName="sm:col-span-2" />
-              <TextAreaField label="Description" rows={3} maxLength={2000} {...prop("restaurant.description")} containerClassName="sm:col-span-2" />
-            </Grid>
-          )}
+        {step === 2 && (
+          <Grid key="step-2" direction={direction}>
+            <TextField label="Restaurant name" placeholder="Burger House" required {...prop("restaurant.name")} containerClassName="@[30rem]:col-span-2" />
+            <TextAreaField label="Description" rows={3} maxLength={2000} {...prop("restaurant.description")} containerClassName="@[30rem]:col-span-2" />
+          </Grid>
+        )}
 
-          {step === 3 && (
-            <Grid>
-              <TextField label="Branch name" placeholder="Colombo" required {...prop("branch.name")} />
-              <TextField
-                label="Branch code"
-                placeholder="CMB-01"
-                autoCapitalize="characters"
-                spellCheck={false}
-                maxLength={20}
-                required
-                {...prop("branch.code")}
-              />
-              <TextField label="Address" autoComplete="street-address" placeholder="42 Galle Road, Colombo 03" {...prop("branch.address")} containerClassName="sm:col-span-2" />
-              <TextField label="Branch phone" type="tel" inputMode="tel" {...prop("branch.phone")} containerClassName="sm:col-span-2" />
-              <TextField label="Service charge" inputMode="decimal" placeholder="0" suffix="%" {...prop("branch.serviceChargeRate")} />
-              <TextField label="Tax rate" inputMode="decimal" placeholder="0" suffix="%" {...prop("branch.taxRate")} />
-            </Grid>
-          )}
+        {step === 3 && (
+          <Grid key="step-3" direction={direction}>
+            <TextField label="Branch name" placeholder="Colombo" required {...prop("branch.name")} />
+            <TextField
+              label="Branch code"
+              placeholder="CMB-01"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={20}
+              required
+              {...prop("branch.code")}
+            />
+            <TextField label="Address" autoComplete="street-address" placeholder="42 Galle Road, Colombo 03" {...prop("branch.address")} containerClassName="@[30rem]:col-span-2" />
+            <TextField label="Branch phone" type="tel" inputMode="tel" {...prop("branch.phone")} containerClassName="@[30rem]:col-span-2" />
+            <TextField label="Service charge" inputMode="decimal" placeholder="0" suffix="%" {...prop("branch.serviceChargeRate")} />
+            <TextField label="Tax rate" inputMode="decimal" placeholder="0" suffix="%" {...prop("branch.taxRate")} />
+          </Grid>
+        )}
 
-          </div>
-
-          <div className="mt-9 flex flex-col-reverse gap-2.5 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-end">
-            {step > 0 ? (
-              <Button variant="ghost" icon="arrowLeft" onClick={() => setStep(step - 1)} disabled={pending}>
-                Back
-              </Button>
-            ) : (
-              <p className="text-center text-sm text-muted sm:hidden">
-                Have an account?{" "}
-                <Link href="/login" className="font-semibold text-brand">
-                  Log in
-                </Link>
-              </p>
-            )}
-            <Button type="submit" pending={pending} pendingLabel="Creating your business…" className="sm:min-w-40">
-              {isLast ? "Create business" : "Continue"}
+        <div className="mt-9 flex flex-col-reverse gap-2.5 border-t border-line pt-6 @[30rem]:flex-row @[30rem]:items-center @[30rem]:justify-between">
+          {step > 0 ? (
+            <Button variant="ghost" icon="arrowLeft" onClick={() => setStep(step - 1)} disabled={pending}>
+              Back
             </Button>
-          </div>
-        </form>
-      </AuthCard>
-    </AuthPage>
+          ) : (
+            <span aria-hidden className="hidden @[30rem]:block" />
+          )}
+          <Button type="submit" size="lg" pending={pending} pendingLabel="Creating your business…" className="@[30rem]:min-w-44">
+            {isLast ? "Create business" : "Continue"}
+          </Button>
+        </div>
+      </form>
+    </AuthSplit>
   );
 }
 
-function Grid({ children }: { children: ReactNode }) {
-  return <div className={cn("grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2")}>{children}</div>;
+function Grid({ children, direction }: { children: ReactNode; direction: "none" | "forward" | "back" }) {
+  return (
+    <div data-direction={direction} className="sf-stagger grid grid-cols-1 gap-x-4 gap-y-5 @[30rem]:grid-cols-2">
+      {children}
+    </div>
+  );
 }

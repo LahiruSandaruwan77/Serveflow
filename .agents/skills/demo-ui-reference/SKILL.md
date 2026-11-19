@@ -178,6 +178,14 @@ How the app applies Demo UI. New pages and components follow it by default.
 - Active navigation items use one sliding highlight (`useActiveIndicator`).
 - Every loading state is a skeleton shaped like the real content (`Skeleton`).
 
+**Auth screens** (`AuthSplit` in `features/auth/components/AuthLayout.tsx`)
+- From 768px: a dark navy panel on the left (logo, then one short line, or the registration
+  steps as a vertical list), and the form centred on white on the right.
+- Phones: the panel becomes a dark band on top (logo, "Log in" link, step progress bar) with
+  the canvas curve, and the form at full width below.
+- Fields enter one after another (`.sf-stagger`), sliding from the side the wizard moves
+  toward. Completed steps pop a check mark and fill the connecting line.
+
 **Forms and controls**
 - Never ship a native browser widget's look. Use the themed primitives. For example, every
   dropdown uses `components/ui/Select.tsx` through `SelectField`; it is searchable for long
