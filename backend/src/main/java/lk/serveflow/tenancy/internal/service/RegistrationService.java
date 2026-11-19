@@ -1,7 +1,8 @@
 package lk.serveflow.tenancy.internal.service;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
+import static lk.serveflow.tenancy.internal.service.BranchValues.blankToNull;
+import static lk.serveflow.tenancy.internal.service.BranchValues.rate;
+
 import java.net.InetAddress;
 import java.util.Map;
 
@@ -92,14 +93,5 @@ public class RegistrationService {
             clientIp));
 
         return new RegistrationResponse(user.id(), tenant.getId(), tenant.getSlug(), restaurant.getId(), branch.getId());
-    }
-
-    /** NUMERIC(5,4); 0 when omitted (issue #14). */
-    private static BigDecimal rate(BigDecimal value) {
-        return (value != null ? value : BigDecimal.ZERO).setScale(4, RoundingMode.HALF_UP);
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
     }
 }
