@@ -9,7 +9,7 @@ import { initials } from "@/lib/initials";
 /**
  * Top bar ported from design/demo-ui `DashboardHeader` (`.dashboard-header`): breadcrumb and page
  * title, tenant and scope chips, avatar. Below 1024px navigation lives in the bottom bar
- * (BottomNav), so the left side shows only the logo (no menu button, no title). The chips hide below 760px.
+ * (BottomNav), so the left side shows the logo mark and the page name (no menu button). The chips hide below 760px.
  */
 export function Header({
   title,
@@ -25,19 +25,19 @@ export function Header({
     // safe-area padding keeps it clear of the status bar when installed as an app.
     <header className="sticky top-0 z-20 box-content flex h-14 items-center justify-between gap-3 bg-white px-4 pt-[env(safe-area-inset-top)] sm:h-16 sm:px-5 lg:h-[72px] lg:px-8">
       <div className="flex min-w-0 items-center gap-3">
-        {/* Phones and tablets: just the logo (links home); the bottom bar shows where you are. */}
+        {/* Phones and tablets: the logo mark (links home) and the page name. */}
         <Link
           href={`/t/${membership.tenantId}`}
           aria-label="Serveflow dashboard"
-          className="rounded-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 lg:hidden"
+          className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 lg:hidden"
         >
-          <Logo className="origin-left scale-[0.82]" />
+          <Logo markOnly />
         </Link>
-        <div className="hidden min-w-0 flex-col lg:flex">
-          <small className="hidden truncate text-xs text-[#94a3b8] sm:block">
+        <div className="flex min-w-0 flex-col">
+          <small className="hidden truncate text-xs text-[#94a3b8] lg:block">
             {membership.tenantName} / {title}
           </small>
-          <b className="truncate text-base font-bold text-ink lg:text-lg">{title}</b>
+          <b className="truncate text-[17px] font-bold tracking-[-0.015em] text-ink lg:text-lg">{title}</b>
         </div>
       </div>
 

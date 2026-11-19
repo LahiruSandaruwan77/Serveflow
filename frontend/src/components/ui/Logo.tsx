@@ -1,7 +1,16 @@
 import { cn } from "@/lib/cn";
 
 /** Serveflow wordmark ported from design/demo-ui (`Logo`, `.logo`). */
-export function Logo({ tone = "dark", className }: { tone?: "dark" | "light"; className?: string }) {
+export function Logo({
+  tone = "dark",
+  markOnly = false,
+  className,
+}: {
+  tone?: "dark" | "light";
+  /** Just the bars mark, without the "serveflow" wordmark. */
+  markOnly?: boolean;
+  className?: string;
+}) {
   return (
     <span
       className={cn(
@@ -18,7 +27,7 @@ export function Logo({ tone = "dark", className }: { tone?: "dark" | "light"; cl
         <b className="h-[18px] w-[5px] rounded bg-white" />
         <b className="h-[13px] w-[5px] rounded bg-white/85" />
       </i>
-      <strong className="text-[22px] font-bold tracking-[-0.035em]">serveflow</strong>
+      {!markOnly && <strong className="text-[22px] font-bold tracking-[-0.035em]">serveflow</strong>}
     </span>
   );
 }

@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 
 /**
  * Page title block inside the dashboard canvas (design/demo-ui `.phase-title` pattern). Below 1024px
- * the active bottom-bar tab says which page this is, so the heading is kept for screen readers only;
+ * the sticky header already shows the page name, so the heading is kept for screen readers only;
  * pass `titleOnMobile` when the heading says more than the page name.
  */
 export function PageHeader({
