@@ -2,10 +2,11 @@ import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
 
 /*
- * Registration progress, from design/demo-ui AUTH-04 (`.stepper`), placed in the split frame:
- * - `StepList`: the dark panel's vertical list (768px and up). Done steps get a check that pops in;
+ * Registration progress, from design/demo-ui AUTH-04 (`.stepper`), placed by AuthFrame:
+ * - `StepList`: the desktop panel's vertical list. Done steps get a check that pops in;
  *   the line between steps fills downward.
- * - `StepProgress`: the phone band's "Step 2 of 4" line and a bar that fills to the right.
+ * - `StepProgress`: "Step 2 of 4" and a bar that fills to the right; dark on the phone band,
+ *   `tone="light"` inside the tablet card.
  * Both move with transform and opacity only, and stop under prefers-reduced-motion.
  */
 
@@ -64,11 +65,21 @@ export function StepList({ steps, current }: { steps: string[]; current: number 
   );
 }
 
-export function StepProgress({ steps, current }: { steps: string[]; current: number }) {
+export function StepProgress({
+  steps,
+  current,
+  tone = "dark",
+}: {
+  steps: string[];
+  current: number;
+  tone?: "dark" | "light";
+}) {
+  const light = tone === "light";
   return (
     <div>
-      <p className="text-[13px] font-semibold text-[#94a3b8]">
-        Step {current + 1} of {steps.length} · <span className="text-white">{steps[current]}</span>
+      <p className={cn("text-[13px] font-semibold", light ? "text-muted" : "text-[#94a3b8]")}>
+        Step {current + 1} of {steps.length} ·{" "}
+        <span className={light ? "text-ink" : "text-white"}>{steps[current]}</span>
       </p>
       <div
         role="progressbar"
@@ -76,7 +87,7 @@ export function StepProgress({ steps, current }: { steps: string[]; current: num
         aria-valuemin={1}
         aria-valuemax={steps.length}
         aria-valuenow={current + 1}
-        className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/10"
+        className={cn("mt-2.5 h-1.5 overflow-hidden rounded-full", light ? "bg-surface-2" : "bg-white/10")}
       >
         <span
           className="block h-full origin-left rounded-full bg-brand-accent transition-transform duration-[var(--sf-duration-rail)] ease-sf-drawer"

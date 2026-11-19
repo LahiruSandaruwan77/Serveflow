@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/Button";
@@ -10,19 +9,19 @@ import { PasswordField, SelectField, TextAreaField, TextField } from "@/componen
 import { FormAlert } from "@/components/ui/FormAlert";
 import { ApiError } from "@/lib/api/client";
 import { errorMessage, fieldErrors } from "@/lib/api/problem";
-import { cn } from "@/lib/cn";
 import { percentToRate, validatePercent } from "@/lib/rates";
 import { timeZoneOptions, useDeviceTimeZone } from "@/lib/timezone";
 
 import { useAuth } from "../AuthProvider";
 import { registerBusiness, type RegisterBusinessRequest } from "../api";
-import { AuthSplit } from "./AuthLayout";
-import { StepList, StepProgress } from "./Stepper";
+import { REGISTER_STEPS as steps } from "../registerSteps";
+import { useAuthFrameProgress } from "./AuthFrame";
 
 /*
  * `/register` (UC-01, FR-009). Four steps in the pattern of design/demo-ui AUTH-04 ("Set up your
  * first branch"): owner → business → restaurant → first branch. One request at the end; on
- * success the user is logged in with the same credentials and sent to the new dashboard.
+ * success the user is logged in with the same credentials and sent to the new dashboard. The
+ * progress (panel steps, phone band, tablet bar) is drawn by AuthFrame from `useAuthFrameProgress`.
  */
 
 const fields = [
@@ -45,13 +44,6 @@ const fields = [
 type Field = (typeof fields)[number];
 type Values = Record<Field, string>;
 type Errors = Partial<Record<Field, string>>;
-
-const steps = [
-  { key: "owner", label: "Owner", title: "Create your owner account" },
-  { key: "business", label: "Business", title: "Tell us about your business" },
-  { key: "restaurant", label: "Restaurant", title: "Add your restaurant" },
-  { key: "branch", label: "First branch", title: "Set up your first branch" },
-] as const;
 
 const stepOf = (field: string) => Math.max(0, steps.findIndex((s) => field.startsWith(`${s.key}.`)));
 
@@ -178,6 +170,7 @@ export function RegisterWizard() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const firstRender = useRef(true);
+  useAuthFrameProgress(step);
 
   // Move focus to the new step's heading so screen readers announce it; skip the first render.
   useEffect(() => {
@@ -256,28 +249,8 @@ export function RegisterWizard() {
   const current = steps[step];
   const isLast = step === steps.length - 1;
 
-  const labels = steps.map((s) => s.label);
-  const loginLink = (tone: "light" | "dark") => (
-    <Link
-      href="/login"
-      className={cn(
-        "rounded font-semibold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent",
-        tone === "dark" ? "text-[#93c5fd]" : "text-brand",
-      )}
-    >
-      Log in
-    </Link>
-  );
-
   return (
-    <AuthSplit
-      width="lg"
-      aside={<StepList steps={labels} current={step} />}
-      band={<StepProgress steps={labels} current={step} />}
-      bandEnd={<span className="text-sm">{loginLink("dark")}</span>}
-    >
-      <p className="mb-6 hidden text-right text-sm text-muted md:block">Have an account? {loginLink("light")}</p>
-
+    <>
       <div key={`head-${step}`} className="sf-step-enter" data-direction={direction}>
         <h1
           ref={headingRef}
@@ -376,7 +349,7 @@ export function RegisterWizard() {
           </Button>
         </div>
       </form>
-    </AuthSplit>
+    </>
   );
 }
 

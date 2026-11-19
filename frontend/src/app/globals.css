@@ -176,6 +176,36 @@ input:autofill {
 }
 
 /*
+ * Auth frame: the form slides in when /login and /register swap (AuthFrame). Phone and tablet
+ * follow the switch pill (register comes from the right). On desktop the dark panel slides across
+ * first, so the form comes from the side the panel just left and waits for it to pass.
+ */
+@keyframes sf-auth-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--sf-auth-x, 24px), 0, 0);
+  }
+}
+.sf-auth-swap {
+  animation: sf-auth-in var(--sf-duration-sheet) var(--sf-ease-out) backwards;
+}
+.sf-auth-swap[data-to="login"] {
+  --sf-auth-x: -24px;
+}
+@media (min-width: 64rem) {
+  .sf-auth-swap {
+    animation-duration: 360ms;
+    animation-delay: 220ms;
+  }
+  .sf-auth-swap[data-to="register"] {
+    --sf-auth-x: -32px;
+  }
+  .sf-auth-swap[data-to="login"] {
+    --sf-auth-x: 32px;
+  }
+}
+
+/*
  * Form fields arrive one after another (auth forms, wizard steps): a short rise on first paint, or
  * a slide from the side the wizard moves toward (`data-direction`). 35ms apart, first six only, so
  * the whole group lands inside ~420ms. Transform + opacity only.
@@ -323,6 +353,8 @@ input:autofill {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-delay: 0ms !important;
   }
 }
 

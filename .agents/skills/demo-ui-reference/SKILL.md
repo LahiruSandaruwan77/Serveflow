@@ -178,13 +178,19 @@ How the app applies Demo UI. New pages and components follow it by default.
 - Active navigation items use one sliding highlight (`useActiveIndicator`).
 - Every loading state is a skeleton shaped like the real content (`Skeleton`).
 
-**Auth screens** (`AuthSplit` in `features/auth/components/AuthLayout.tsx`)
-- From 768px: a dark navy panel on the left (logo, then one short line, or the registration
-  steps as a vertical list), and the form centred on white on the right.
-- Phones: the panel becomes a dark band on top (logo, "Log in" link, step progress bar) with
-  the canvas curve, and the form at full width below.
-- Fields enter one after another (`.sf-stagger`), sliding from the side the wizard moves
-  toward. Completed steps pop a check mark and fill the connecting line.
+**Auth screens** (`AuthFrame` in `features/auth/components/AuthFrame.tsx`, mounted by the
+`(auth)` layout so it stays put between /login and /register)
+- Desktop (1024px+): a floating dark panel takes 40% of the width. On /login it sits left of
+  the form (one short line + "Create a business account"); on /register it slides across to the
+  right (transform, ease-in-out, 560ms) and shows the steps as a vertical list + "Log in". The
+  form slides in from the side the panel just left.
+- Tablet (768–1023px): navy page, logo on top, one white card with a "Log in | Create account"
+  switch (sliding pill) and, on register, a light progress bar.
+- Phones and mini tablets (<768px): a dark band on top (logo, "Log in" link, step progress
+  bar) with the canvas curve, and the form below.
+- Pages render only their form; non-form screens (loading, workspace picker, no access) call
+  `useAuthFramePlain()`. Fields enter one after another (`.sf-stagger`); completed steps pop a
+  check mark and fill the connecting line.
 
 **Forms and controls**
 - Never ship a native browser widget's look. Use the themed primitives. For example, every

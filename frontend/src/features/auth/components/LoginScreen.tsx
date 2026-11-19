@@ -15,7 +15,8 @@ import { errorMessage, fieldErrors } from "@/lib/api/problem";
 import { useAuth } from "../AuthProvider";
 import { landingFor, safeNext, type Landing } from "../landing";
 import type { Me } from "../types";
-import { AuthAsideTitle, AuthHeading, AuthLoading, AuthSplit } from "./AuthLayout";
+import { useAuthFramePlain } from "./AuthFrame";
+import { AuthHeading, AuthLoading } from "./AuthLayout";
 import { MustChangePasswordNotice } from "./MustChangePasswordNotice";
 import { WorkspaceList } from "./WorkspacePicker";
 
@@ -38,8 +39,8 @@ function destination(me: Me, next: string | null): Landing {
 }
 
 /**
- * `/login` (FR-001, FR-003, FR-070). Ported from design/demo-ui AUTH-01 and AUTH-06 in the split
- * frame (`AuthSplit`): the dark AUTH-01 panel on the left, the form on white on the right.
+ * `/login` (FR-001, FR-003, FR-070). Ported from design/demo-ui AUTH-01 and AUTH-06. Renders the
+ * form only; `AuthFrame` (the (auth) layout) draws the dark panel, phone band and tablet card.
  */
 export function LoginScreen({ next }: { next: string | null }) {
   const { status, me, login, logout } = useAuth();
@@ -104,9 +105,7 @@ function LoginForm({
   }
 
   return (
-    <AuthSplit
-      aside={<AuthAsideTitle>Every order, table and branch in one place.</AuthAsideTitle>}
-    >
+    <>
       <AuthHeading title="Welcome back" />
       <form onSubmit={submit} noValidate className="sf-stagger flex flex-col gap-4">
         <FormAlert tone="error">{formError}</FormAlert>
@@ -141,7 +140,8 @@ function LoginForm({
         <Button type="submit" size="lg" block pending={pending} pendingLabel="Signing in…" className="mt-2">
           Sign in
         </Button>
-        <p className="mt-2 text-center text-sm text-muted">
+        {/* Tablet and desktop switch from the card switch or the panel instead. */}
+        <p className="mt-2 text-center text-sm text-muted md:hidden">
           New to Serveflow?{" "}
           <Link
             href="/register"
@@ -151,25 +151,26 @@ function LoginForm({
           </Link>
         </p>
       </form>
-    </AuthSplit>
+    </>
   );
 }
 
 function ChooseWorkspace({ me, onLogout }: { me: Me; onLogout: () => Promise<void> }) {
+  useAuthFramePlain();
   return (
-    <AuthSplit aside={<AuthAsideTitle>Pick where you&apos;re working today.</AuthAsideTitle>}>
+    <>
       <AuthHeading title="Choose a workspace" />
       {me.mustChangePassword && <MustChangePasswordNotice className="mb-5" />}
       <WorkspaceList memberships={me.memberships} className="sf-stagger" />
       <SignedInAs me={me} onLogout={onLogout} />
-    </AuthSplit>
+    </>
   );
 }
 
 function NoRestaurantAccess({ onLogout }: { onLogout: () => Promise<void> }) {
+  useAuthFramePlain();
   return (
-    <AuthSplit aside={<AuthAsideTitle>Every order, table and branch in one place.</AuthAsideTitle>}>
-      <div className="text-center">
+    <div className="text-center">
         <i className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-brand-subtle text-brand">
           <Icon name="store" size={24} />
         </i>
@@ -186,8 +187,7 @@ function NoRestaurantAccess({ onLogout }: { onLogout: () => Promise<void> }) {
             Log out
           </Button>
         </div>
-      </div>
-    </AuthSplit>
+    </div>
   );
 }
 
