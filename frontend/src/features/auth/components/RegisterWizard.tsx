@@ -173,7 +173,13 @@ export function RegisterWizard() {
   const router = useRouter();
   const { login } = useAuth();
   const timeZones = useTimeZones();
-  const [step, setStep] = useState(0);
+  const [step, setStepState] = useState(0);
+  // Which side the next step slides in from; "none" on first paint (the page itself animates in).
+  const [direction, setDirection] = useState<"none" | "forward" | "back">("none");
+  const setStep = (next: number) => {
+    setDirection(next >= step ? "forward" : "back");
+    setStepState(next);
+  };
   const [values, setValues] = useState<Values>(initialValues);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -274,6 +280,7 @@ export function RegisterWizard() {
 
         <Stepper steps={steps.map((s) => s.label)} current={step} />
 
+        <div key={`head-${step}`} className="sf-step-enter" data-direction={direction}>
         <h1
           ref={headingRef}
           tabIndex={-1}
@@ -282,12 +289,14 @@ export function RegisterWizard() {
           {current.title}
         </h1>
         <p className="mt-1.5 text-[15px] text-muted">{current.description}</p>
+        </div>
 
         <form ref={formRef} onSubmit={submit} noValidate className="mt-7">
           <FormAlert tone="error" className="mb-5">
             {formError}
           </FormAlert>
 
+          <div key={`fields-${step}`} className="sf-step-enter" data-direction={direction}>
           {step === 0 && (
             <Grid>
               <TextField label="Full name" autoComplete="name" required {...prop("owner.fullName")} containerClassName="sm:col-span-2" />
@@ -360,6 +369,8 @@ export function RegisterWizard() {
               <TextField label="Tax rate" inputMode="decimal" placeholder="18" suffix="%" helper="Leave blank for 0%." {...prop("branch.taxRate")} />
             </Grid>
           )}
+
+          </div>
 
           <div className="mt-9 flex flex-col-reverse gap-2.5 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-end">
             {step > 0 ? (

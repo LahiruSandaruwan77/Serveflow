@@ -11,7 +11,8 @@ export function AuthPage({ children, wide = false }: { children: ReactNode; wide
   return (
     <main
       className={cn(
-        "flex min-h-dvh justify-center bg-canvas sm:items-center sm:px-6 sm:py-10",
+        // Safe-area padding keeps the card clear of the notch and home bar when installed as an app.
+        "flex min-h-dvh justify-center bg-canvas pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] sm:items-center sm:px-6 sm:py-10",
         wide ? "sm:py-12" : "",
       )}
     >

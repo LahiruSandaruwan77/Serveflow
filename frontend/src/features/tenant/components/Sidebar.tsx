@@ -11,6 +11,7 @@ import { membershipScope } from "@/features/auth/components/WorkspacePicker";
 import { roleLabels, type Me, type Membership } from "@/features/auth/types";
 import { cn } from "@/lib/cn";
 import { initials } from "@/lib/initials";
+import { usePresence } from "@/lib/motion/usePresence";
 
 import { navFor } from "../navigation";
 
@@ -36,7 +37,7 @@ export function Sidebar({
   const groups = navFor(membership.role);
 
   return (
-    <div className="flex h-full flex-col bg-white px-4 pb-4 pt-5">
+    <div className="flex h-full flex-col bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+1.25rem)]">
       <Link
         href={base}
         onClick={onNavigate}
@@ -61,7 +62,7 @@ export function Sidebar({
                     <li key={item.label}>
                       <span
                         aria-disabled="true"
-                        className="flex min-h-10 cursor-default items-center gap-3 rounded-[10px] px-3 text-sm text-[#94a3b8]"
+                        className="flex min-h-10 cursor-default items-center gap-3 rounded-[10px] px-3 text-sm text-[#94a3b8] pointer-coarse:min-h-11"
                       >
                         <Icon name={item.icon} size={17} />
                         <span className="flex-1 truncate">{item.label}</span>
@@ -81,7 +82,8 @@ export function Sidebar({
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-sm font-medium transition-colors duration-150",
+                        "flex min-h-10 items-center gap-3 rounded-[10px] px-3 text-sm font-medium pointer-coarse:min-h-11",
+                        "transition-[background-color,color,transform] duration-[var(--sf-duration-press)] ease-sf-out active:scale-[0.98]",
                         "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30",
                         active
                           ? "min-h-11 bg-sf-gradient text-white shadow-[0_6px_12px_rgba(37,99,235,0.17)]"
@@ -110,7 +112,7 @@ export function Sidebar({
         <button
           type="button"
           onClick={onLogout}
-          className="grid h-10 w-10 place-items-center rounded-[10px] text-muted transition-colors hover:bg-[#fef2f2] hover:text-error focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30"
+          className="grid h-11 w-11 place-items-center rounded-[10px] text-muted transition-[background-color,color,transform] duration-[var(--sf-duration-press)] ease-sf-out hover:bg-[#fef2f2] hover:text-error focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 active:scale-95"
           aria-label="Log out"
           title="Log out"
         >
@@ -132,6 +134,7 @@ function TenantSwitcher({
   onNavigate?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const panel = usePresence(open, 170);
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const others = me.memberships.filter((m) => m.tenantId !== membership.tenantId);
@@ -177,7 +180,7 @@ function TenantSwitcher({
         onClick={() => setOpen((o) => !o)}
         className={cn(
           box,
-          "transition-colors hover:border-[#93c5fd] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30",
+          "transition-[border-color,transform] duration-[var(--sf-duration-press)] ease-sf-out hover:border-[#93c5fd] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 active:scale-[0.98]",
         )}
       >
         {body}
@@ -188,10 +191,17 @@ function TenantSwitcher({
           className={cn("text-[#94a3b8] transition-transform duration-200", open && "rotate-180")}
         />
       </button>
-      {open && (
+      {panel.mounted && (
         <div
           id={panelId}
-          className="absolute inset-x-0 top-full z-30 mt-2 origin-top animate-[sf-pop_140ms_ease-out] rounded-xl border border-line bg-white p-1.5 shadow-[0_16px_40px_rgba(15,23,42,0.14)]"
+          data-state={panel.state}
+          className={cn(
+            // Scales from the trigger above it (origin-top), never from 0; opacity + transform only.
+            "absolute inset-x-0 top-full z-30 mt-2 origin-top rounded-xl border border-line bg-white p-1.5 shadow-[0_16px_40px_rgba(15,23,42,0.14)]",
+            "transition-[opacity,transform] duration-[var(--sf-duration-popover)] ease-sf-out",
+            "starting:-translate-y-1 starting:scale-[0.97] starting:opacity-0",
+            "data-[state=closed]:pointer-events-none data-[state=closed]:-translate-y-1 data-[state=closed]:scale-[0.97] data-[state=closed]:opacity-0",
+          )}
         >
           <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-extrabold uppercase tracking-[0.07em] text-[#94a3b8]">
             Switch workspace
@@ -209,7 +219,7 @@ function TenantSwitcher({
                       onNavigate?.();
                     }}
                     className={cn(
-                      "flex items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30",
+                      "flex min-h-11 items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30",
                       current ? "bg-brand-subtle" : "hover:bg-surface-2",
                     )}
                   >

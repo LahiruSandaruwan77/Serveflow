@@ -21,7 +21,8 @@ const variants: Record<ButtonVariant, string> = {
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "min-h-9 px-3 text-[13px]",
+  // 36px for mouse, 44px touch target on touch screens.
+  sm: "min-h-9 px-3 text-[13px] pointer-coarse:min-h-11",
   md: "min-h-11 px-4 text-sm",
   lg: "min-h-12 px-5 text-[15px]",
 };
@@ -39,9 +40,10 @@ export function buttonClasses({
 }) {
   return cn(
     "inline-flex select-none items-center justify-center gap-2 rounded-control border border-transparent font-semibold",
-    "transition-[transform,background-color,box-shadow] duration-150 ease-out",
+    // Press feedback: a quick scale-down (transform only, so it stays on the compositor).
+    "transition-[transform,background-color,box-shadow,color] duration-[var(--sf-duration-press)] ease-sf-out",
     "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30",
-    "active:translate-y-px",
+    "active:scale-[0.97]",
     "disabled:pointer-events-none disabled:border-transparent disabled:bg-line disabled:bg-none disabled:text-[#94a3b8] disabled:shadow-none",
     variants[variant],
     sizes[size],

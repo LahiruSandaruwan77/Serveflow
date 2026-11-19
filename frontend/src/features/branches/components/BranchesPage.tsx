@@ -30,6 +30,7 @@ export function BranchesPage() {
   const { tenantId, isOwner, membership, reportTenantError } = useTenant();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogKey, setDialogKey] = useState(0);
   const [highlight, setHighlight] = useState<string | null>(null);
 
   const fetchAll = useCallback(
@@ -73,7 +74,14 @@ export function BranchesPage() {
         }
         actions={
           isOwner && (
-            <Button icon="plus" onClick={() => setDialogOpen(true)} disabled={!canAdd}>
+            <Button
+              icon="plus"
+              onClick={() => {
+                setDialogKey((k) => k + 1);
+                setDialogOpen(true);
+              }}
+              disabled={!canAdd}
+            >
               Add branch
             </Button>
           )
@@ -111,6 +119,7 @@ export function BranchesPage() {
 
       {load.state === "ready" && isOwner && (
         <AddBranchDialog
+          key={dialogKey}
           open={dialogOpen}
           onClose={() => setDialogOpen(false)}
           onCreated={onCreated}

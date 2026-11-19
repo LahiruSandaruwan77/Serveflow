@@ -87,12 +87,10 @@ export function AddBranchDialog({
     }
   }, []);
 
+  // The parent remounts this dialog (new `key`) each time it opens, so state starts fresh and the
+  // form keeps its content while the close animation plays.
   const close = () => {
-    if (pending) return;
-    setValues(empty);
-    setErrors({});
-    setFormError(null);
-    onClose();
+    if (!pending) onClose();
   };
 
   const set = (field: Field) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -128,8 +126,6 @@ export function AddBranchDialog({
         taxRate: percentToRate(values.taxRate),
       });
       setPending(false);
-      setValues(empty);
-      setErrors({});
       onCreated(branch);
     } catch (error) {
       setPending(false);

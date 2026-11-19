@@ -25,7 +25,9 @@ export function Header({
   menuButtonRef: React.Ref<HTMLButtonElement>;
 }) {
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 bg-white/95 px-4 backdrop-blur-md sm:h-16 sm:px-5 lg:h-[72px] lg:px-8">
+    // Solid white (no backdrop blur: it repaints on every scroll frame on low-end phones). The
+    // safe-area padding keeps it clear of the status bar when installed as an app.
+    <header className="sticky top-0 z-20 box-content flex h-14 items-center justify-between gap-3 bg-white px-4 pt-[env(safe-area-inset-top)] sm:h-16 sm:px-5 lg:h-[72px] lg:px-8">
       <div className="flex min-w-0 items-center gap-3">
         <button
           ref={menuButtonRef}
@@ -34,7 +36,7 @@ export function Header({
           aria-label="Open navigation"
           aria-expanded={menuOpen}
           aria-controls="sf-sidebar"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border border-line bg-white text-brand focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 lg:hidden"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-[10px] border border-line bg-white text-brand transition-transform duration-[var(--sf-duration-press)] ease-sf-out focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 active:scale-95 lg:hidden"
         >
           <Icon name="menu" size={18} />
         </button>

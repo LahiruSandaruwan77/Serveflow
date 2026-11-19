@@ -32,6 +32,20 @@
   --sf-dashboard-tablet-header-height: 64px;
   --sf-dashboard-mobile-header-height: 56px;
   --sf-dashboard-canvas-radius: 30px;
+
+  /*
+   * Motion (emil-design-eng, animation-performance): only transform and opacity animate, UI
+   * motion stays under ~320ms, enter/exit use a strong ease-out, sheets and drawers the iOS
+   * drawer curve. prefers-reduced-motion turns all of it off (bottom of this file).
+   */
+  --sf-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --sf-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --sf-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --sf-duration-press: 140ms;
+  --sf-duration-popover: 170ms;
+  --sf-duration-modal: 220ms;
+  --sf-duration-sheet: 320ms;
+  --sf-duration-page: 240ms;
 }
 
 @theme inline {
@@ -56,6 +70,9 @@
   --radius-card: var(--sf-radius-card);
   --radius-modal: var(--sf-radius-modal);
   --shadow-card: var(--sf-shadow-card);
+
+  --ease-sf-out: var(--sf-ease-out);
+  --ease-sf-drawer: var(--sf-ease-drawer);
 }
 
 @utility bg-sf-gradient {
@@ -69,6 +86,12 @@
 
 html {
   font-synthesis: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Touch: no grey tap flash (we draw our own pressed states) and no double-tap zoom delay.
+     `manipulation` still allows pinch zoom, which low-vision users need (WCAG 1.4.4). */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 body {
@@ -103,31 +126,99 @@ input:autofill {
   background-color: var(--sf-autofill-bg, #ffffff);
 }
 
-@keyframes sf-pop {
+/* Page enter: a short rise + fade when a route mounts (template.tsx). Enter only, so navigation
+   never waits on an exit animation. */
+@keyframes sf-page-in {
   from {
     opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: translate3d(0, 8px, 0);
   }
 }
+.sf-page-enter {
+  animation: sf-page-in var(--sf-duration-page) var(--sf-ease-out) both;
+}
 
-@keyframes sf-fade {
+/* Wizard steps slide in from the side they come from. */
+@keyframes sf-step-forward {
   from {
     opacity: 0;
+    transform: translate3d(20px, 0, 0);
   }
-  to {
+}
+@keyframes sf-step-back {
+  from {
+    opacity: 0;
+    transform: translate3d(-20px, 0, 0);
+  }
+}
+.sf-step-enter[data-direction="forward"] {
+  animation: sf-step-forward var(--sf-duration-page) var(--sf-ease-out) both;
+}
+.sf-step-enter[data-direction="back"] {
+  animation: sf-step-back var(--sf-duration-page) var(--sf-ease-out) both;
+}
+
+/*
+ * Dialog (components/ui/Dialog.tsx), on the native <dialog>. Centered modal from 640px: fades and
+ * scales from 0.96 (never from 0). Phones: a bottom sheet that slides up with the drawer curve.
+ * Enter uses @starting-style, exit uses [data-state="closed"] while the dialog is still open.
+ */
+.sf-dialog {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--sf-duration-modal) var(--sf-ease-out),
+    transform var(--sf-duration-modal) var(--sf-ease-out);
+}
+.sf-dialog[data-state="closed"] {
+  opacity: 0;
+  transform: scale(0.96);
+}
+@starting-style {
+  .sf-dialog[open] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.sf-dialog::backdrop {
+  background: rgb(15 23 42 / 0.45);
+  opacity: 1;
+  transition: opacity var(--sf-duration-modal) var(--sf-ease-out);
+}
+.sf-dialog[data-state="closed"]::backdrop {
+  opacity: 0;
+}
+@starting-style {
+  .sf-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+@media (max-width: 639px) {
+  .sf-dialog {
+    transition: transform var(--sf-duration-sheet) var(--sf-ease-drawer);
+  }
+  .sf-dialog[data-state="closed"] {
     opacity: 1;
+    transform: translate3d(0, 100%, 0);
+  }
+  @starting-style {
+    .sf-dialog[open] {
+      opacity: 1;
+      transform: translate3d(0, 100%, 0);
+    }
+  }
+  .sf-dialog::backdrop {
+    transition-duration: var(--sf-duration-sheet);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  ::backdrop {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

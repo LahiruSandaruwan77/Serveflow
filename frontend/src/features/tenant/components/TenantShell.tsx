@@ -122,11 +122,14 @@ function ActiveShell({
   const drawerVisible = drawerOpen && !isDesktop;
 
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const swipe = useSwipeToClose(drawerRef, drawerVisible, closeDrawer);
 
   // Drawer: Escape closes it, focus moves in on open and back to the menu button on close,
   // and the page behind does not scroll.
   useEffect(() => {
     if (!drawerVisible) return;
+    drawerRef.current?.style.removeProperty("transform");
+    drawerRef.current?.style.removeProperty("transition");
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     drawerRef.current?.querySelector<HTMLElement>("a, button")?.focus();
@@ -166,11 +169,16 @@ function ActiveShell({
         Skip to content
       </a>
       <div className="min-h-dvh bg-white">
-        {drawerVisible && (
+        {/* Scrim: always mounted below 1024px so it can fade out as well as in (opacity only; no
+            backdrop blur, which is costly on low-end phones). */}
+        {!isDesktop && (
           <div
             aria-hidden
             onClick={closeDrawer}
-            className="fixed inset-0 z-30 animate-[sf-fade_160ms_ease-out] bg-[#0f172a]/40 backdrop-blur-[2px]"
+            className={cn(
+              "fixed inset-0 z-30 bg-[#0f172a]/40 transition-opacity duration-[var(--sf-duration-sheet)] ease-sf-drawer",
+              drawerOpen ? "opacity-100" : "pointer-events-none opacity-0",
+            )}
           />
         )}
         <aside
@@ -178,8 +186,10 @@ function ActiveShell({
           ref={drawerRef}
           aria-label="Sidebar"
           inert={!isDesktop && !drawerOpen}
+          {...swipe}
           className={cn(
-            "fixed inset-y-0 left-0 z-40 w-[min(86vw,288px)] transition-transform duration-200 ease-out lg:w-[var(--sf-dashboard-sidebar-width)] lg:translate-x-0",
+            "fixed inset-y-0 left-0 z-40 w-[min(86vw,300px)] overscroll-contain transition-transform duration-[var(--sf-duration-sheet)] ease-sf-drawer lg:w-[var(--sf-dashboard-sidebar-width)] lg:translate-x-0 lg:transition-none",
+            "touch-pan-y lg:touch-auto",
             drawerOpen ? "translate-x-0 shadow-[0_20px_50px_rgba(15,23,42,0.25)]" : "-translate-x-full",
           )}
         >
@@ -188,7 +198,7 @@ function ActiveShell({
               type="button"
               onClick={closeDrawer}
               aria-label="Close navigation"
-              className="absolute right-3 top-4 z-10 grid h-10 w-10 place-items-center rounded-[10px] text-muted hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30"
+              className="absolute right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-10 grid h-11 w-11 place-items-center rounded-[10px] text-muted transition-transform duration-[var(--sf-duration-press)] ease-sf-out hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 active:scale-95"
             >
               <Icon name="close" size={18} />
             </button>
@@ -257,9 +267,9 @@ function ShellLoading() {
 
 function BlockedPage({ children }: { children: ReactNode }) {
   return (
-    <main className="flex min-h-dvh flex-col items-center bg-canvas px-4 py-8 sm:justify-center">
+    <main className="flex min-h-dvh flex-col items-center bg-canvas px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[calc(env(safe-area-inset-top)+2rem)] sm:justify-center">
       <Logo className="mb-8" />
-      <div className="w-full max-w-lg">{children}</div>
+      <div className="sf-page-enter w-full max-w-lg">{children}</div>
     </main>
   );
 }
@@ -331,4 +341,67 @@ function TenantBlocked({
       </StateCard>
     </BlockedPage>
   );
+}
+
+/**
+ * Swipe the drawer to the left to close it (touch only). The drawer follows the finger with an
+ * inline transform, then either snaps back or finishes closing with the normal CSS transition.
+ */
+function useSwipeToClose(
+  ref: React.RefObject<HTMLElement | null>,
+  enabled: boolean,
+  onClose: () => void,
+) {
+  const start = useRef<{ x: number; y: number; t: number; dx: number; id: number; locked: boolean | null } | null>(null);
+
+  const reset = () => {
+    const el = ref.current;
+    if (el) {
+      el.style.transition = "";
+      el.style.transform = "";
+    }
+  };
+
+  return {
+    onPointerDown(event: React.PointerEvent<HTMLElement>) {
+      if (!enabled || event.pointerType === "mouse") return;
+      start.current = { x: event.clientX, y: event.clientY, t: event.timeStamp, dx: 0, id: event.pointerId, locked: null };
+    },
+    onPointerMove(event: React.PointerEvent<HTMLElement>) {
+      const s = start.current;
+      const el = ref.current;
+      if (!s || !el || event.pointerId !== s.id) return;
+      const dx = event.clientX - s.x;
+      const dy = event.clientY - s.y;
+      // Decide once whether this gesture is a horizontal swipe or a vertical scroll.
+      if (s.locked === null && Math.abs(dx) + Math.abs(dy) > 8) s.locked = Math.abs(dx) > Math.abs(dy);
+      if (!s.locked) return;
+      s.dx = Math.min(0, dx);
+      el.style.transition = "none";
+      el.style.transform = `translate3d(${s.dx}px, 0, 0)`;
+    },
+    onPointerUp(event: React.PointerEvent<HTMLElement>) {
+      const s = start.current;
+      start.current = null;
+      if (!s || !s.locked) return;
+      const velocity = -s.dx / Math.max(1, event.timeStamp - s.t);
+      const el = ref.current;
+      const width = el?.offsetWidth ?? 300;
+      if (el && (-s.dx > width * 0.3 || velocity > 0.5)) {
+        // Finish the slide from the finger's position; the open effect clears this next time.
+        el.style.transition = "";
+        el.style.transform = "translate3d(-100%, 0, 0)";
+        onClose();
+        // Hand control back to the classes once the slide has finished (e.g. for a later resize
+        // to desktop, where the sidebar must be visible).
+        window.setTimeout(reset, 360);
+      } else {
+        reset();
+      }
+    },
+    onPointerCancel() {
+      start.current = null;
+      reset();
+    },
+  };
 }
