@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
  *   column scrolls; the form sits centred on white on the right.
  * - Phones: the panel becomes a dark band on top (logo, `bandEnd`, then `band`) with the canvas
  *   curve under it, and the form fills the width below.
+ * - "Powered by Serveflow" sits at the bottom of the form column.
  */
 
 export function AuthSplit({
@@ -30,7 +31,7 @@ export function AuthSplit({
   children: ReactNode;
 }) {
   return (
-    <main className="min-h-dvh bg-white md:grid md:grid-cols-[minmax(280px,36%)_1fr] lg:grid-cols-[440px_1fr]">
+    <main className="flex min-h-dvh flex-col bg-white md:grid md:grid-cols-[minmax(280px,36%)_1fr] lg:grid-cols-[440px_1fr]">
       <aside className="rounded-b-[var(--sf-dashboard-canvas-radius)] bg-[#0f172a] px-5 pb-6 pt-[calc(env(safe-area-inset-top)+1.25rem)] text-white md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:rounded-none md:px-10 md:pb-10 md:pt-10">
         <div className="flex items-center justify-between gap-4">
           <Logo tone="light" />
@@ -40,8 +41,11 @@ export function AuthSplit({
         {aside && <div className="hidden md:my-auto md:block">{aside}</div>}
       </aside>
 
-      <section className="@container flex flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] pt-8 md:min-h-dvh md:justify-center md:px-10 md:py-12">
-        <div className={cn("mx-auto w-full", width === "sm" ? "max-w-[400px]" : "max-w-[560px]")}>{children}</div>
+      <section className="@container flex flex-1 flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] pt-8 md:min-h-dvh md:px-10 md:pb-6 md:pt-12">
+        <div className={cn("mx-auto w-full md:my-auto", width === "sm" ? "max-w-[400px]" : "max-w-[560px]")}>{children}</div>
+        <p className="mt-auto pt-10 text-center text-xs text-[#94a3b8]">
+          Powered by <span className="font-semibold text-muted">Serveflow</span>
+        </p>
       </section>
     </main>
   );
