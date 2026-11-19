@@ -49,17 +49,24 @@ export function Sidebar({
 
       <TenantSwitcher me={me} membership={membership} onNavigate={onNavigate} />
 
-      <nav aria-label="Main" className="-mx-1 mt-5 flex flex-1 flex-col gap-5 overflow-y-auto px-1 pb-4">
+      {/*
+        Phones and tablets get a short list: only pages that work today, no group headings.
+        Desktop keeps the full Demo UI navigation with "Soon" items.
+      */}
+      <nav aria-label="Main" className="-mx-1 mt-5 flex flex-1 flex-col gap-1 overflow-y-auto px-1 pb-4 lg:gap-5">
         {groups.map((group) => (
-          <div key={group.label} className="flex flex-col gap-0.5">
-            <p className="px-3 pb-1.5 text-[11px] font-extrabold uppercase tracking-[0.07em] text-[#94a3b8]">
+          <div
+            key={group.label}
+            className={cn("flex flex-col gap-1 lg:gap-0.5", group.items.every((i) => i.path === undefined) && "max-lg:hidden")}
+          >
+            <p className="px-3 pb-1.5 text-[11px] font-extrabold uppercase tracking-[0.07em] text-[#94a3b8] max-lg:hidden">
               {group.label}
             </p>
             <ul className="flex flex-col gap-0.5">
               {group.items.map((item) => {
                 if (item.path === undefined) {
                   return (
-                    <li key={item.label}>
+                    <li key={item.label} className="max-lg:hidden">
                       <span
                         aria-disabled="true"
                         className="flex min-h-10 cursor-default items-center gap-3 rounded-[10px] px-3 text-sm text-[#94a3b8] pointer-coarse:min-h-11"
