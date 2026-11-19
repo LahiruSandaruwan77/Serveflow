@@ -56,13 +56,13 @@ export function Sidebar({
         Phones and tablets ("More" drawer): only working pages that are not already in the bottom
         bar, no group headings. Desktop keeps the full Demo UI navigation with "Soon" items.
       */}
-      <nav aria-label="Main" className="-mx-1 mt-5 flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden px-1 pb-4 desk:gap-5">
+      <nav aria-label="Main" className="-mx-1 mt-5 flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden overscroll-contain px-1 touch-pan-y [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-4 desk:gap-5">
         {groups.map((group) => (
           <div
             key={group.label}
             className={cn("flex flex-col gap-1 desk:gap-0.5", group.items.every((i) => i.path === undefined || hideOnMobile.includes(i.label)) && "compact:hidden")}
           >
-            <p className="sf-rail-label whitespace-nowrap px-3 pb-1.5 text-[11px] font-extrabold uppercase tracking-[0.07em] text-[#94a3b8] compact:hidden">
+            <p className="sf-rail-label truncate px-3 pb-1.5 text-[11px] font-extrabold uppercase tracking-[0.07em] text-[#94a3b8] compact:hidden">
               {group.label}
             </p>
             <ul className="flex flex-col gap-0.5">

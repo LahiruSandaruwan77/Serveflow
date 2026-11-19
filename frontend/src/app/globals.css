@@ -270,6 +270,11 @@ input:autofill {
   .sf-rail {
     width: var(--sf-dashboard-rail-width);
     transition-property: width;
+    /* The rail only clips; nothing inside may scroll or be dragged sideways. */
+    /* clip, not hidden: a clipped box is not a scroll container, so focus or a trackpad swipe
+       can't shift the rail sideways. */
+    overflow: clip;
+    overscroll-behavior-x: none;
   }
   .sf-shell-content {
     padding-left: var(--sf-dashboard-rail-width);
