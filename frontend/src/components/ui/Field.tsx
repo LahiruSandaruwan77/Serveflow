@@ -6,13 +6,13 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
   type Ref,
-  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
 
 import { cn } from "@/lib/cn";
 
 import { Icon } from "./Icon";
+import { Select, type SelectProps } from "./Select";
 
 /*
  * Form fields ported from design/demo-ui `FieldLabel` / `.ds-field` / `.ds-input`: visible label,
@@ -186,25 +186,16 @@ export function PasswordField(props: Omit<TextFieldProps, "type" | "suffix">) {
   );
 }
 
-type SelectFieldProps = SelectHTMLAttributes<HTMLSelectElement> & {
+type SelectFieldProps = Omit<SelectProps, "id" | "invalid" | "describedBy"> & {
   label: string;
+  id?: string;
   helper?: ReactNode;
   error?: string;
   containerClassName?: string;
-  children: ReactNode;
 };
 
-export function SelectField({
-  label,
-  helper,
-  error,
-  required,
-  id,
-  containerClassName,
-  className,
-  children,
-  ...props
-}: SelectFieldProps) {
+/** Labelled `Select` (the themed dropdown) in the same frame, states and messages as `TextField`. */
+export function SelectField({ label, helper, error, required, id, containerClassName, ...props }: SelectFieldProps) {
   const autoId = useId();
   const fieldId = id ?? autoId;
   return (
@@ -216,18 +207,14 @@ export function SelectField({
       error={error}
       className={containerClassName}
     >
-      <div className={cn(controlBox, controlStates(error), "relative min-h-11")}>
-        <select
+      <div className={cn(controlBox, controlStates(error), "min-h-11", props.disabled && "!bg-[#f1f5f9] text-[#94a3b8]")}>
+        <Select
           id={fieldId}
           required={required}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy(fieldId, error, helper)}
-          className={cn(inputText, "h-10 cursor-pointer appearance-none pl-3 pr-9", className)}
+          invalid={Boolean(error)}
+          describedBy={describedBy(fieldId, error, helper)}
           {...props}
-        >
-          {children}
-        </select>
-        <Icon name="chevronDown" size={16} className="pointer-events-none absolute right-3 text-muted" />
+        />
       </div>
     </FieldFrame>
   );

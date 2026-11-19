@@ -9,6 +9,7 @@ import { FormAlert } from "@/components/ui/FormAlert";
 import { ApiError } from "@/lib/api/client";
 import { errorMessage, fieldErrors } from "@/lib/api/problem";
 import { percentToRate, validatePercent } from "@/lib/rates";
+import { deviceTimeZone, timeZoneOptions } from "@/lib/timezone";
 
 import { createBranch, type Branch, type Restaurant } from "../api";
 
@@ -67,7 +68,8 @@ export function AddBranchDialog({
       code: "",
       address: "",
       phone: "",
-      timezone: "",
+      // The dialog only mounts on the client, so the device's zone can be read directly.
+      timezone: deviceTimeZone(),
       serviceChargeRate: "",
       taxRate: "",
     }),
@@ -79,13 +81,7 @@ export function AddBranchDialog({
   const [pending, setPending] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
-  const timeZones = useMemo(() => {
-    try {
-      return Intl.supportedValuesOf("timeZone");
-    } catch {
-      return [] as string[];
-    }
-  }, []);
+  const timeZones = useMemo(() => [{ value: "", label: "Same as business" }, ...timeZoneOptions()], []);
 
   // The parent remounts this dialog (new `key`) each time it opens, so state starts fresh and the
   // form keeps its content while the close animation plays.
@@ -93,7 +89,7 @@ export function AddBranchDialog({
     if (!pending) onClose();
   };
 
-  const set = (field: Field) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const set = (field: Field) => (event: { target: { value: string } }) => {
     const value = field === "code" ? event.target.value.toUpperCase() : event.target.value;
     setValues((v) => ({ ...v, [field]: value }));
     if (errors[field]) setErrors((e) => ({ ...e, [field]: undefined }));
@@ -171,16 +167,13 @@ export function AddBranchDialog({
             {errors.restaurantId && <p className="mt-1 text-[13px] text-error">{errors.restaurantId}</p>}
           </div>
         ) : (
-          <SelectField label="Restaurant" required {...prop("restaurantId")}>
-            <option value="" disabled>
-              Choose a restaurant
-            </option>
-            {active.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </SelectField>
+          <SelectField
+            label="Restaurant"
+            required
+            placeholder="Choose a restaurant"
+            options={active.map((r) => ({ value: r.id, label: r.name }))}
+            {...prop("restaurantId")}
+          />
         )}
 
         <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
@@ -196,14 +189,7 @@ export function AddBranchDialog({
           />
           <TextField label="Address" autoComplete="street-address" containerClassName="sm:col-span-2" {...prop("address")} />
           <TextField label="Phone" type="tel" inputMode="tel" {...prop("phone")} />
-          <SelectField label="Time zone" {...prop("timezone")}>
-            <option value="">Same as business</option>
-            {timeZones.map((zone) => (
-              <option key={zone} value={zone}>
-                {zone.replaceAll("_", " ")}
-              </option>
-            ))}
-          </SelectField>
+          <SelectField label="Time zone" searchPlaceholder="Search time zones" options={timeZones} {...prop("timezone")} />
           <TextField label="Service charge" inputMode="decimal" placeholder="0" suffix="%" {...prop("serviceChargeRate")} />
           <TextField label="Tax rate" inputMode="decimal" placeholder="0" suffix="%" {...prop("taxRate")} />
         </div>

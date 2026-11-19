@@ -260,6 +260,22 @@ input:autofill {
   }
 }
 
+/* Select list (components/ui/Select.tsx): drops from the trigger, or rises when it opens above. */
+.sf-select-surface {
+  transform-origin: top center;
+  animation: sf-select-in var(--sf-duration-popover) var(--sf-ease-out) backwards;
+}
+.sf-select-surface[data-side="top"] {
+  transform-origin: bottom center;
+  --sf-select-from: 4px;
+}
+@keyframes sf-select-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--sf-select-from, -4px), 0) scale(0.98);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

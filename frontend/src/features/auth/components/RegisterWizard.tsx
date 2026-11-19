@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,6 +13,7 @@ import { ApiError } from "@/lib/api/client";
 import { errorMessage, fieldErrors } from "@/lib/api/problem";
 import { cn } from "@/lib/cn";
 import { percentToRate, validatePercent } from "@/lib/rates";
+import { timeZoneOptions, useDeviceTimeZone } from "@/lib/timezone";
 
 import { useAuth } from "../AuthProvider";
 import { registerBusiness, type RegisterBusinessRequest } from "../api";
@@ -62,7 +63,8 @@ const initialValues: Values = {
   "owner.phone": "",
   "business.name": "",
   "business.currencyCode": "LKR",
-  "business.timezone": "Asia/Colombo",
+  // "" until the owner picks one: the device's zone is shown and sent (useDeviceTimeZone).
+  "business.timezone": "",
   "restaurant.name": "",
   "restaurant.description": "",
   "branch.name": "",
@@ -158,21 +160,11 @@ function toRequest(v: Values): RegisterBusinessRequest {
   };
 }
 
-function useTimeZones(): string[] {
-  return useMemo(() => {
-    try {
-      const zones = Intl.supportedValuesOf("timeZone");
-      return zones.includes("Asia/Colombo") ? zones : ["Asia/Colombo", ...zones];
-    } catch {
-      return ["Asia/Colombo"];
-    }
-  }, []);
-}
-
 export function RegisterWizard() {
   const router = useRouter();
   const { login } = useAuth();
-  const timeZones = useTimeZones();
+  const timeZones = timeZoneOptions();
+  const deviceZone = useDeviceTimeZone();
   const [step, setStepState] = useState(0);
   // Which side the next step slides in from; "none" on first paint (the page itself animates in).
   const [direction, setDirection] = useState<"none" | "forward" | "back">("none");
@@ -197,7 +189,7 @@ export function RegisterWizard() {
     headingRef.current?.focus();
   }, [step]);
 
-  const set = (field: Field) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const set = (field: Field) => (event: { target: { value: string } }) => {
     const value = field === "branch.code" ? event.target.value.toUpperCase() : event.target.value;
     setValues((v) => ({ ...v, [field]: value }));
     if (errors[field]) setErrors((e) => ({ ...e, [field]: undefined }));
@@ -235,7 +227,7 @@ export function RegisterWizard() {
     setPending(true);
     let tenantId: string;
     try {
-      ({ tenantId } = await registerBusiness(toRequest(values)));
+      ({ tenantId } = await registerBusiness(toRequest({ ...values, "business.timezone": values["business.timezone"] || deviceZone })));
     } catch (error) {
       let serverErrors = fieldErrors(error) as Errors;
       if (error instanceof ApiError && error.code === "EMAIL_TAKEN") {
@@ -325,20 +317,18 @@ export function RegisterWizard() {
           {step === 1 && (
             <Grid>
               <TextField label="Business name" autoComplete="organization" placeholder="FoodHub Group" required {...prop("business.name")} containerClassName="sm:col-span-2" />
-              <SelectField label="Currency" {...prop("business.currencyCode")}>
-                {CURRENCIES.map(([code, name]) => (
-                  <option key={code} value={code}>
-                    {name}
-                  </option>
-                ))}
-              </SelectField>
-              <SelectField label="Time zone" {...prop("business.timezone")}>
-                {timeZones.map((zone) => (
-                  <option key={zone} value={zone}>
-                    {zone.replaceAll("_", " ")}
-                  </option>
-                ))}
-              </SelectField>
+              <SelectField
+                label="Currency"
+                options={CURRENCIES.map(([value, label]) => ({ value, label }))}
+                {...prop("business.currencyCode")}
+              />
+              <SelectField
+                label="Time zone"
+                searchPlaceholder="Search time zones"
+                options={timeZones}
+                {...prop("business.timezone")}
+                value={values["business.timezone"] || deviceZone}
+              />
             </Grid>
           )}
 
