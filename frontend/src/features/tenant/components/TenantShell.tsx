@@ -22,8 +22,9 @@ import type { Me, Membership } from "@/features/auth/types";
 import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 
-import { pageTitle } from "../navigation";
+import { bottomNavFor, pageTitle } from "../navigation";
 import { TenantContext, type TenantContextValue } from "../TenantContext";
+import { BottomNav } from "./BottomNav";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 
@@ -117,14 +118,14 @@ function ActiveShell({
   const isDesktop = useIsDesktop();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [blocked, setBlocked] = useState<Blocked | null>(null);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
   const drawerVisible = drawerOpen && !isDesktop;
 
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const swipe = useSwipeToClose(drawerRef, drawerVisible, closeDrawer);
 
-  // Drawer: Escape closes it, focus moves in on open and back to the menu button on close,
+  // Drawer: Escape closes it, focus moves in on open and back to the More button on close,
   // and the page behind does not scroll.
   useEffect(() => {
     if (!drawerVisible) return;
@@ -137,11 +138,11 @@ function ActiveShell({
       if (event.key === "Escape") setDrawerOpen(false);
     };
     document.addEventListener("keydown", onKey);
-    const menuButton = menuButtonRef.current;
+    const moreButton = moreButtonRef.current;
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", onKey);
-      menuButton?.focus();
+      moreButton?.focus();
     };
   }, [drawerVisible]);
 
@@ -159,6 +160,7 @@ function ActiveShell({
   if (blocked) return <TenantBlocked kind={blocked} me={me} tenantId={tenantId} onLogout={onLogout} />;
 
   const title = pageTitle(pathname.slice(`/t/${tenantId}`.length));
+  const bottomItems = bottomNavFor(membership.role).map((item) => item.label);
 
   return (
     <TenantContext.Provider value={context}>
@@ -188,16 +190,19 @@ function ActiveShell({
           inert={!isDesktop && !drawerOpen}
           {...swipe}
           className={cn(
-            "fixed inset-y-0 left-0 z-40 w-[min(86vw,300px)] overscroll-contain transition-transform duration-[var(--sf-duration-sheet)] ease-sf-drawer lg:w-[var(--sf-dashboard-sidebar-width)] lg:translate-x-0 lg:transition-none",
+            // Below 1024px: the "More" drawer, sliding in from the right (next to the More button).
+            // From 1024px: the static left sidebar.
+            "fixed inset-y-0 right-0 z-40 w-[min(86vw,320px)] overflow-hidden overscroll-contain rounded-l-[24px] transition-transform duration-[var(--sf-duration-sheet)] ease-sf-drawer",
+            "lg:left-0 lg:right-auto lg:w-[var(--sf-dashboard-sidebar-width)] lg:translate-x-0 lg:rounded-none lg:transition-none",
             "touch-pan-y lg:touch-auto",
-            drawerOpen ? "translate-x-0 shadow-[0_20px_50px_rgba(15,23,42,0.25)]" : "-translate-x-full",
+            drawerOpen ? "translate-x-0 shadow-[0_20px_50px_rgba(15,23,42,0.25)]" : "translate-x-full",
           )}
         >
           {drawerVisible && (
             <button
               type="button"
               onClick={closeDrawer}
-              aria-label="Close navigation"
+              aria-label="Close menu"
               className="absolute right-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-10 grid h-11 w-11 place-items-center rounded-[10px] text-muted transition-transform duration-[var(--sf-duration-press)] ease-sf-out hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 active:scale-95"
             >
               <Icon name="close" size={18} />
@@ -207,24 +212,18 @@ function ActiveShell({
             tenantId={tenantId}
             membership={membership}
             me={me}
+            hideOnMobile={bottomItems}
             onNavigate={closeDrawer}
             onLogout={() => void onLogout()}
           />
         </aside>
 
         <div className="lg:pl-[var(--sf-dashboard-sidebar-width)]">
-          <Header
-            title={title}
-            membership={membership}
-            me={me}
-            menuOpen={drawerOpen}
-            onOpenMenu={() => setDrawerOpen(true)}
-            menuButtonRef={menuButtonRef}
-          />
+          <Header title={title} membership={membership} me={me} />
           <main
             id="sf-main"
             tabIndex={-1}
-            className="min-h-[calc(100dvh-56px)] rounded-t-[var(--sf-dashboard-canvas-radius)] bg-canvas px-4 pb-16 pt-5 outline-none sm:min-h-[calc(100dvh-64px)] sm:px-6 sm:pt-7 lg:min-h-[calc(100dvh-72px)] lg:rounded-tr-none lg:px-8 lg:pt-8"
+            className="min-h-[calc(100dvh-56px)] rounded-t-[var(--sf-dashboard-canvas-radius)] bg-canvas px-4 pb-[calc(env(safe-area-inset-bottom)+6rem)] pt-5 lg:pb-16 outline-none sm:min-h-[calc(100dvh-64px)] sm:px-6 sm:pt-7 lg:min-h-[calc(100dvh-72px)] lg:rounded-tr-none lg:px-8 lg:pt-8"
           >
             <div className="mx-auto w-full max-w-[1240px]">
               {me.mustChangePassword && <MustChangePasswordNotice className="mb-5" />}
@@ -232,6 +231,14 @@ function ActiveShell({
             </div>
           </main>
         </div>
+
+        <BottomNav
+          tenantId={tenantId}
+          role={membership.role}
+          moreOpen={drawerOpen}
+          onMore={() => setDrawerOpen((open) => !open)}
+          moreButtonRef={moreButtonRef}
+        />
       </div>
     </TenantContext.Provider>
   );
@@ -344,7 +351,7 @@ function TenantBlocked({
 }
 
 /**
- * Swipe the drawer to the left to close it (touch only). The drawer follows the finger with an
+ * Swipe the drawer to the right to close it (touch only). The drawer follows the finger with an
  * inline transform, then either snaps back or finishes closing with the normal CSS transition.
  */
 function useSwipeToClose(
@@ -376,7 +383,7 @@ function useSwipeToClose(
       // Decide once whether this gesture is a horizontal swipe or a vertical scroll.
       if (s.locked === null && Math.abs(dx) + Math.abs(dy) > 8) s.locked = Math.abs(dx) > Math.abs(dy);
       if (!s.locked) return;
-      s.dx = Math.min(0, dx);
+      s.dx = Math.max(0, dx);
       el.style.transition = "none";
       el.style.transform = `translate3d(${s.dx}px, 0, 0)`;
     },
@@ -384,13 +391,13 @@ function useSwipeToClose(
       const s = start.current;
       start.current = null;
       if (!s || !s.locked) return;
-      const velocity = -s.dx / Math.max(1, event.timeStamp - s.t);
+      const velocity = s.dx / Math.max(1, event.timeStamp - s.t);
       const el = ref.current;
       const width = el?.offsetWidth ?? 300;
-      if (el && (-s.dx > width * 0.3 || velocity > 0.5)) {
+      if (el && (s.dx > width * 0.3 || velocity > 0.5)) {
         // Finish the slide from the finger's position; the open effect clears this next time.
         el.style.transition = "";
-        el.style.transform = "translate3d(-100%, 0, 0)";
+        el.style.transform = "translate3d(100%, 0, 0)";
         onClose();
         // Hand control back to the classes once the slide has finished (e.g. for a later resize
         // to desktop, where the sidebar must be visible).

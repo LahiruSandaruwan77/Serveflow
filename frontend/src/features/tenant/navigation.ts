@@ -8,6 +8,8 @@ import type { TenantRole } from "@/features/auth/types";
  */
 export interface NavItem {
   label: string;
+  /** Shorter label for the phone bottom bar, when `label` is too long. */
+  short?: string;
   icon: IconName;
   /** Relative to /t/{tenantId}; "" is the dashboard. */
   path?: string;
@@ -24,7 +26,7 @@ const owner: NavGroup[] = [
   {
     label: "Operations",
     items: [
-      { label: "Point of Sale", icon: "monitor" },
+      { label: "Point of Sale", short: "POS", icon: "monitor" },
       { label: "Orders", icon: "receipt" },
     ],
   },
@@ -51,7 +53,7 @@ const manager: NavGroup[] = [
   {
     label: "Operations",
     items: [
-      { label: "Point of Sale", icon: "monitor" },
+      { label: "Point of Sale", short: "POS", icon: "monitor" },
       { label: "Orders", icon: "receipt" },
     ],
   },
@@ -80,10 +82,35 @@ export function navFor(role: TenantRole): NavGroup[] {
     case "MANAGER":
       return manager;
     case "CASHIER":
-      return staff({ label: "Point of Sale", icon: "monitor" });
+      return staff({ label: "Point of Sale", short: "POS", icon: "monitor" });
     case "KITCHEN_STAFF":
-      return staff({ label: "Kitchen Display", icon: "chef" });
+      return staff({ label: "Kitchen Display", short: "Kitchen", icon: "chef" });
   }
+}
+
+/*
+ * Bottom bar (phones and tablets): up to four working pages, then "More" (the drawer). Pages are
+ * picked by how often each role uses them; pages that are not built yet are skipped and the next
+ * working page fills the slot, so the bar grows as milestones land.
+ */
+export const BOTTOM_NAV_SLOTS = 4;
+
+const bottomPriority: Record<TenantRole, string[]> = {
+  OWNER: ["Dashboard", "Orders", "Menu", "Point of Sale", "Tables & QR", "Branches"],
+  MANAGER: ["Dashboard", "Orders", "Point of Sale", "Menu", "Tables & QR", "Branches"],
+  CASHIER: ["Point of Sale", "Orders", "Dashboard", "Branches"],
+  KITCHEN_STAFF: ["Kitchen Display", "Dashboard", "Branches"],
+};
+
+export function bottomNavFor(role: TenantRole): NavItem[] {
+  const working = navFor(role)
+    .flatMap((group) => group.items)
+    .filter((item) => item.path !== undefined);
+  const rank = (item: NavItem) => {
+    const i = bottomPriority[role].indexOf(item.label);
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  return [...working].sort((a, b) => rank(a) - rank(b)).slice(0, BOTTOM_NAV_SLOTS);
 }
 
 /** Page title for the header, from the path under /t/{tenantId}. */
