@@ -47,10 +47,10 @@ type Values = Record<Field, string>;
 type Errors = Partial<Record<Field, string>>;
 
 const steps = [
-  { key: "owner", label: "Owner", title: "Create your owner account", description: "You'll use this to sign in and manage your business." },
-  { key: "business", label: "Business", title: "Tell us about your business", description: "Your business is the account that holds your restaurants, staff and reports." },
-  { key: "restaurant", label: "Restaurant", title: "Add your restaurant", description: "The brand customers see on menus and receipts." },
-  { key: "branch", label: "First branch", title: "Set up your first branch", description: "Configure the location customers will order from." },
+  { key: "owner", label: "Owner", title: "Create your owner account" },
+  { key: "business", label: "Business", title: "Tell us about your business" },
+  { key: "restaurant", label: "Restaurant", title: "Add your restaurant" },
+  { key: "branch", label: "First branch", title: "Set up your first branch" },
 ] as const;
 
 const stepOf = (field: string) => Math.max(0, steps.findIndex((s) => field.startsWith(`${s.key}.`)));
@@ -288,7 +288,6 @@ export function RegisterWizard() {
         >
           {current.title}
         </h1>
-        <p className="mt-1.5 text-[15px] text-muted">{current.description}</p>
         </div>
 
         <form ref={formRef} onSubmit={submit} noValidate className="mt-7">
@@ -311,7 +310,7 @@ export function RegisterWizard() {
                 required
                 {...prop("owner.email")}
               />
-              <TextField label="Phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="+94 77 123 4567" helper="Optional" {...prop("owner.phone")} />
+              <TextField label="Phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="+94 77 123 4567" {...prop("owner.phone")} />
               <PasswordField
                 label="Password"
                 autoComplete="new-password"
@@ -326,14 +325,14 @@ export function RegisterWizard() {
           {step === 1 && (
             <Grid>
               <TextField label="Business name" autoComplete="organization" placeholder="FoodHub Group" required {...prop("business.name")} containerClassName="sm:col-span-2" />
-              <SelectField label="Currency" helper="Prices and reports use this currency." {...prop("business.currencyCode")}>
+              <SelectField label="Currency" {...prop("business.currencyCode")}>
                 {CURRENCIES.map(([code, name]) => (
                   <option key={code} value={code}>
                     {name}
                   </option>
                 ))}
               </SelectField>
-              <SelectField label="Time zone" helper="Sets each business day and report." {...prop("business.timezone")}>
+              <SelectField label="Time zone" {...prop("business.timezone")}>
                 {timeZones.map((zone) => (
                   <option key={zone} value={zone}>
                     {zone.replaceAll("_", " ")}
@@ -346,7 +345,7 @@ export function RegisterWizard() {
           {step === 2 && (
             <Grid>
               <TextField label="Restaurant name" placeholder="Burger House" required {...prop("restaurant.name")} containerClassName="sm:col-span-2" />
-              <TextAreaField label="Description" helper="Optional. A short line about your food." rows={3} maxLength={2000} {...prop("restaurant.description")} containerClassName="sm:col-span-2" />
+              <TextAreaField label="Description" rows={3} maxLength={2000} {...prop("restaurant.description")} containerClassName="sm:col-span-2" />
             </Grid>
           )}
 
@@ -356,17 +355,16 @@ export function RegisterWizard() {
               <TextField
                 label="Branch code"
                 placeholder="CMB-01"
-                helper="2–20 letters, numbers or hyphens."
                 autoCapitalize="characters"
                 spellCheck={false}
                 maxLength={20}
                 required
                 {...prop("branch.code")}
               />
-              <TextField label="Address" autoComplete="street-address" placeholder="42 Galle Road, Colombo 03" helper="Optional" {...prop("branch.address")} containerClassName="sm:col-span-2" />
-              <TextField label="Branch phone" type="tel" inputMode="tel" helper="Optional" {...prop("branch.phone")} containerClassName="sm:col-span-2" />
-              <TextField label="Service charge" inputMode="decimal" placeholder="10" suffix="%" helper="Leave blank for 0%." {...prop("branch.serviceChargeRate")} />
-              <TextField label="Tax rate" inputMode="decimal" placeholder="18" suffix="%" helper="Leave blank for 0%." {...prop("branch.taxRate")} />
+              <TextField label="Address" autoComplete="street-address" placeholder="42 Galle Road, Colombo 03" {...prop("branch.address")} containerClassName="sm:col-span-2" />
+              <TextField label="Branch phone" type="tel" inputMode="tel" {...prop("branch.phone")} containerClassName="sm:col-span-2" />
+              <TextField label="Service charge" inputMode="decimal" placeholder="0" suffix="%" {...prop("branch.serviceChargeRate")} />
+              <TextField label="Tax rate" inputMode="decimal" placeholder="0" suffix="%" {...prop("branch.taxRate")} />
             </Grid>
           )}
 

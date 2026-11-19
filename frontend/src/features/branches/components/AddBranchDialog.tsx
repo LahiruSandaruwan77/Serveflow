@@ -149,7 +149,6 @@ export function AddBranchDialog({
       open={open}
       onClose={close}
       busy={pending}
-      eyebrow="New branch"
       title="Add a branch"
       footer={
         <>
@@ -189,16 +188,15 @@ export function AddBranchDialog({
           <TextField
             label="Branch code"
             placeholder="KDY-01"
-            helper="Unique in your business. 2–20 letters, numbers or hyphens."
             autoCapitalize="characters"
             spellCheck={false}
             maxLength={20}
             required
             {...prop("code")}
           />
-          <TextField label="Address" autoComplete="street-address" helper="Optional" containerClassName="sm:col-span-2" {...prop("address")} />
-          <TextField label="Phone" type="tel" inputMode="tel" helper="Optional" {...prop("phone")} />
-          <SelectField label="Time zone" helper="Used for this branch's business day." {...prop("timezone")}>
+          <TextField label="Address" autoComplete="street-address" containerClassName="sm:col-span-2" {...prop("address")} />
+          <TextField label="Phone" type="tel" inputMode="tel" {...prop("phone")} />
+          <SelectField label="Time zone" {...prop("timezone")}>
             <option value="">Same as business</option>
             {timeZones.map((zone) => (
               <option key={zone} value={zone}>
@@ -206,8 +204,8 @@ export function AddBranchDialog({
               </option>
             ))}
           </SelectField>
-          <TextField label="Service charge" inputMode="decimal" placeholder="10" suffix="%" helper="Leave blank for 0%." {...prop("serviceChargeRate")} />
-          <TextField label="Tax rate" inputMode="decimal" placeholder="18" suffix="%" helper="Leave blank for 0%." {...prop("taxRate")} />
+          <TextField label="Service charge" inputMode="decimal" placeholder="0" suffix="%" {...prop("serviceChargeRate")} />
+          <TextField label="Tax rate" inputMode="decimal" placeholder="0" suffix="%" {...prop("taxRate")} />
         </div>
       </form>
     </Dialog>

@@ -27,7 +27,7 @@ type Load =
   | { state: "ready"; branches: Branch[]; restaurants: Restaurant[] };
 
 export function BranchesPage() {
-  const { tenantId, isOwner, membership, reportTenantError } = useTenant();
+  const { tenantId, isOwner, reportTenantError } = useTenant();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogKey, setDialogKey] = useState(0);
@@ -60,18 +60,12 @@ export function BranchesPage() {
     void fetchAll();
   };
 
-  const restricted = membership.role !== "OWNER" && !membership.allBranches;
   const canAdd = isOwner && load.state === "ready";
 
   return (
     <>
       <PageHeader
         title="Branches"
-        description={
-          restricted
-            ? "The branches you're assigned to."
-            : "Every location in your business, with its code, tax and service charge."
-        }
         actions={
           isOwner && (
             <Button
@@ -144,7 +138,6 @@ function BranchList({
 }) {
   const restaurantName = (id: string) => restaurants.find((r) => r.id === id)?.name ?? "—";
   const showRestaurant = restaurants.length > 1;
-  const count = `${branches.length} ${branches.length === 1 ? "branch" : "branches"}`;
 
   return (
     <section aria-label="Branches" className="overflow-hidden rounded-[14px] border border-line bg-white shadow-card">
@@ -173,7 +166,7 @@ function BranchList({
 
       {/* Tablet and desktop: the data table. */}
       <table className="hidden w-full border-collapse text-left text-sm md:table">
-        <caption className="sr-only">Branches you can access</caption>
+        <caption className="sr-only">Branches</caption>
         <thead className="bg-surface-2 text-xs font-bold uppercase tracking-[0.03em] text-muted">
           <tr>
             <th scope="col" className="h-10 px-4 font-bold">Branch</th>
@@ -209,7 +202,6 @@ function BranchList({
         </tbody>
       </table>
 
-      <footer className="flex min-h-12 items-center border-t border-[#edf2f7] px-4 text-[13px] text-muted">{count}</footer>
     </section>
   );
 }

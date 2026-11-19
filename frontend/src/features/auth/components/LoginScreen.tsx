@@ -106,7 +106,7 @@ function LoginForm({
       <AuthCard tone="dark" className="flex min-h-dvh flex-col sm:min-h-[560px]">
         <Logo tone="light" />
         <div className="my-auto w-full pt-12 sm:pt-10">
-          <AuthHeading tone="dark" title="Welcome back" description="Sign in to continue to Serveflow." />
+          <AuthHeading tone="dark" title="Welcome back" />
           <form onSubmit={submit} noValidate className="flex flex-col gap-4">
             <FormAlert tone="error">{formError}</FormAlert>
             {sessionUnavailable && !formError && (
@@ -165,10 +165,7 @@ function ChooseWorkspace({ me, onLogout }: { me: Me; onLogout: () => Promise<voi
     <AuthPage>
       <AuthCard>
         <Logo className="mb-10" />
-        <AuthHeading
-          title="Choose a workspace"
-          description="You belong to more than one business. Your role and permissions change by business."
-        />
+        <AuthHeading title="Choose a workspace" />
         {me.mustChangePassword && <MustChangePasswordNotice className="mb-5" />}
         <WorkspaceList memberships={me.memberships} />
         <SignedInAs me={me} onLogout={onLogout} />

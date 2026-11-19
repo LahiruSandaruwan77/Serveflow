@@ -6,8 +6,6 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StateCard } from "@/components/ui/StateCard";
-import { membershipScope } from "@/features/auth/components/WorkspacePicker";
-import { roleLabels } from "@/features/auth/types";
 import { cn } from "@/lib/cn";
 
 import { useTenant } from "../TenantContext";
@@ -18,7 +16,7 @@ import { useTenant } from "../TenantContext";
  * "No orders yet" empty state from design/demo-ui `DashboardStates` stands in for them.
  */
 
-type Step = { title: string; body: string; icon: IconName; state: "done" | "todo" | "soon"; href?: string };
+type Step = { title: string; icon: IconName; state: "done" | "todo" | "soon"; href?: string };
 
 export function DashboardHome() {
   const { tenantId, membership, me } = useTenant();
@@ -28,26 +26,22 @@ export function DashboardHome() {
   const steps: Step[] = [
     {
       title: "Business registered",
-      body: "Your business, restaurant and first branch are set up.",
       icon: "check",
       state: "done",
     },
     {
       title: "Review your branches",
-      body: "Check branch codes, tax and service charge before taking orders.",
       icon: "store",
       state: "todo",
       href: `/t/${tenantId}/branches`,
     },
     {
       title: "Add menu items",
-      body: "Categories, items, modifiers and branch prices.",
       icon: "layers",
       state: "soon",
     },
     {
       title: "Add tables and QR codes",
-      body: "Print a QR code for each table so guests can order.",
       icon: "grid",
       state: "soon",
     },
@@ -57,11 +51,7 @@ export function DashboardHome() {
     <>
       <PageHeader
         title={`Welcome, ${firstName}`}
-        description={
-          <>
-            {membership.tenantName} · {roleLabels[membership.role]} · {membershipScope(membership)}
-          </>
-        }
+        titleOnMobile
       />
 
       {manages ? (
@@ -72,7 +62,6 @@ export function DashboardHome() {
                 <h2 id="setup-heading" className="text-lg font-bold tracking-[-0.015em]">
                   Get ready for your first order
                 </h2>
-                <p className="mt-1 text-sm text-muted">A few steps before guests can order.</p>
               </div>
               <span className="shrink-0 rounded-full bg-brand-subtle px-2.5 py-1 text-xs font-bold text-brand">
                 1 of {steps.length} done
@@ -92,7 +81,6 @@ export function DashboardHome() {
             title="No orders yet"
             headingLevel={2}
             className="justify-center"
-            footnote="Sales charts and order analytics will appear after the first order."
           >
             Set up the menu and dining tables, then open POS to create the first order.
           </StateCard>
@@ -134,7 +122,6 @@ function SetupStep({ step }: { step: Step }) {
           {step.title}
           {step.state === "done" && <span className="sr-only"> (done)</span>}
         </b>
-        <small className="mt-0.5 text-[13px] leading-snug text-muted">{step.body}</small>
       </span>
       {step.state === "soon" && (
         <em className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-bold not-italic uppercase tracking-wide text-[#94a3b8]">
