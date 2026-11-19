@@ -4,13 +4,14 @@ import { Icon } from "@/components/ui/Icon";
 import { Logo } from "@/components/ui/Logo";
 import type { Me, Membership } from "@/features/auth/types";
 
+import { NotificationsButton } from "./NotificationsButton";
 import { TenantSwitcher } from "./TenantSwitcher";
 
 /**
  * Top bar ported from design/demo-ui `DashboardHeader` (`.dashboard-header`): breadcrumb and page
- * title and one tenant · scope pill. The account (avatar, name, log out) lives only in the sidebar
+ * title, one tenant · scope pill and the notifications bell. The account (avatar, name, log out) lives only in the sidebar
  * footer, which is the "More" drawer on phones and tablets. In that shell the left side shows the
- * logo mark and the page name on the right (no menu button). The pill hides below 768px.
+ * logo mark on the left, the page name centred and the bell on the right (no menu button). The pill hides below 768px.
  */
 export function Header({
   title,
@@ -49,6 +50,10 @@ export function Header({
         >
           <Logo markOnly />
         </Link>
+        {/* Phones and tablets: the page name centred between the logo and the bell. */}
+        <b className="pointer-events-none absolute left-1/2 max-w-[50%] -translate-x-1/2 truncate text-[17px] font-bold tracking-[-0.015em] text-ink md:max-w-[34%] desk:hidden">
+          {title}
+        </b>
         {/* Desktop: breadcrumb and title on the left. */}
         <div className="hidden min-w-0 flex-col desk:flex">
           <small className="truncate text-xs text-[#94a3b8]">
@@ -63,8 +68,7 @@ export function Header({
         <div className="hidden md:block">
           <TenantSwitcher me={me} membership={membership} variant="pill" />
         </div>
-        {/* Phones and tablets: the page name sits on the right, opposite the logo. */}
-        <b className="truncate text-[17px] font-bold tracking-[-0.015em] text-ink desk:hidden">{title}</b>
+        <NotificationsButton />
       </div>
     </header>
   );
