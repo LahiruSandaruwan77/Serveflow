@@ -1,7 +1,8 @@
 /** `GET /api/v1/me` (FR-070). Only ACTIVE memberships are listed. */
 export type TenantRole = "OWNER" | "MANAGER" | "CASHIER" | "KITCHEN_STAFF";
 export type TenantStatus = "ACTIVE" | "SUSPENDED";
-export type PlatformRole = "SUPER_ADMIN" | null;
+/** The API sends `NONE` for ordinary users (`UserPlatformRole`), never null. */
+export type PlatformRole = "NONE" | "SUPER_ADMIN";
 
 export interface Membership {
   tenantId: string;

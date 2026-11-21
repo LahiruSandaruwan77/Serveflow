@@ -17,7 +17,7 @@ const me = (overrides: Partial<Me>): Me => ({
   id: "u1",
   email: "owner@example.lk",
   fullName: "Owner",
-  platformRole: null,
+  platformRole: "NONE",
   mustChangePassword: false,
   memberships: [],
   ...overrides,

@@ -1,8 +1,19 @@
 import type { ReactNode } from "react";
 
+import type { Viewport } from "next";
 import { Toaster } from "sonner";
 
+import { ZoomGuard } from "@/components/ZoomGuard";
 import { AuthProvider } from "@/features/auth/AuthProvider";
+
+/*
+ * Zoom is off for staff screens only, so the POS and kitchen display behave like a native app on
+ * tablets and phones (team decision, #17): no pinch zoom here, no double-tap zoom (touch-action:
+ * manipulation in globals.css), and 16px inputs on phones so iOS does not zoom on focus. Trade-off:
+ * WCAG 1.4.4. iOS Safari ignores user-scalable, so <ZoomGuard> blocks the pinch gesture there.
+ * Next merges this with the root viewport, which keeps zoom on for customer pages.
+ */
+export const viewport: Viewport = { maximumScale: 1, userScalable: false };
 
 /**
  * Staff side of the app: login, registration, restaurant dashboards and platform admin. Customer
@@ -11,6 +22,7 @@ import { AuthProvider } from "@/features/auth/AuthProvider";
 export default function StaffLayout({ children }: { children: ReactNode }) {
   return (
     <AuthProvider>
+      <ZoomGuard />
       {children}
       <Toaster
         position="top-right"
