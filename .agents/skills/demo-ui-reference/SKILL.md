@@ -107,8 +107,12 @@ primitives where the two differ.
 | `--sf-gradient-primary` | `linear-gradient(135deg, #3b82f6, #2563eb, #1d4ed8)` | Hero / highlight |
 | `--sf-radius-control` / `-card` / `-modal` | `10px` / `18px` / `20px` | Radius scale |
 | `--sf-shadow-card` | `0 6px 20px rgba(37,99,235,.06)` | Card shadow |
-| Dashboard | sidebar `190px`, header `61px` (tablet `64px`, mobile `56px`), canvas radius `30px` | Layout |
+| Dashboard | sidebar `190px`, header `61px` (tablet `64px`, mobile `56px`), canvas radius `30px` | Layout (artboard scale) |
+| App shell (real size) | sidebar `248px` open / rail `80px` (`--sf-dashboard-rail-width`), content max `1600px` (`--sf-dashboard-content-max`), header `72px` (tablet `64px`, mobile `56px`), canvas radius `30px` | `frontend/src/app/globals.css`; rail from `1024px`, bottom bar + right drawer below |
 
+- **Type scale in the app:** Demo UI artboards use very small text (5–12px). The app keeps the
+  layout, control heights (42–44px), colors and radii, but sets readable sizes: body and inputs
+  14px (16px on phones to stop iOS zoom), labels and helper text 13px, page titles 24–28px.
 - **Font:** Inter, then `ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`.
 - **Breakpoints:** `1150px`, `1024px`, `760px`, `560px` (max-width). Respect
   `prefers-reduced-motion`.
@@ -135,6 +139,75 @@ The real app is `frontend/` (Next.js 16, React 19, TypeScript, Tailwind 4). When
 7. **Check widths:** customer pages at phone width; POS and kitchen at tablet width and
    1366×768; dashboards at 1440 and the Demo UI breakpoints.
 8. **Compare side by side** with the running Demo UI before opening the PR.
+
+## Serveflow app style (agreed with the team)
+
+How the app applies Demo UI. New pages and components follow it by default.
+
+**Process**
+- Before a UI change, read this skill, then `impeccable`: run `scripts/impeccable context`, the
+  matching command (`distill`, `layout`, `adapt`, `polish`…) and `reference/craft-floor.md`. Run
+  `scripts/impeccable detect --json <files>` before committing.
+- If a design direction is unclear, or two tweaks have missed, show 2–3 variants with previews
+  and build the one that is picked. Don't keep guessing.
+
+**Look: simple and quiet**
+- Remove decoration that doesn't help the task: no initials tiles on list rows, no boxes around
+  each value, no nested cards, no border on icon buttons (they get a grey background on hover
+  or while open).
+- Show each thing once. The page title is in the header only, never repeated in the canvas
+  (keep an `sr-only` `<h1>`; `PageHeader` does this). The tenant shows once, in the header
+  pill. The account (avatar, name, log out) is only in the sidebar footer.
+- Keep copy short: no helper text or descriptions that restate the label.
+- Phone lists: one white grouped list with dividers. Each row has:
+  - the name (17px semibold) and the status pill;
+  - a muted line under it (code and similar);
+  - key numbers as large figures (22px bold) with small uppercase grey labels.
+
+  Rows have about 20px vertical padding.
+
+**Shell** (`TenantShell`, `Header`, `Sidebar`, `BottomNav`)
+- Below 1024px:
+  - Header: logo mark left, page name centred, notifications bell right.
+  - Bottom nav: four slots plus "More", which opens the sidebar as a drawer from the right.
+  - The primary add action is a `Fab` above the bottom nav.
+- From 1024px:
+  - An 80px icon rail that opens to 248px and pushes the content over (no overlay).
+  - Header: breadcrumb and title left, tenant pill and bell right.
+  - Content max width 1600px.
+- Active navigation items use one sliding highlight (`useActiveIndicator`).
+- Every loading state is a skeleton shaped like the real content (`Skeleton`).
+
+**Auth screens** (`AuthFrame` in `features/auth/components/AuthFrame.tsx`, mounted by the
+`(auth)` layout so it stays put between /login and /register)
+- Desktop (1024px+): a floating dark panel takes 40% of the width. On /login it sits left of
+  the form (one short line + "Create a business account"); on /register it slides across to the
+  right (transform, ease-in-out, 560ms) and shows the steps as a vertical list + "Log in". The
+  form slides in from the side the panel just left.
+- Phones and tablets (<1024px, iPad Mini and Surface included): the mobile layout. A dark band
+  on top (logo, "Log in" link, step progress bar) with the canvas curve, and the form on white
+  below; on tablets the band content lines up with the form column.
+- Opening splash, once per browser session (`features/auth/authMotion.ts`): full-screen navy
+  with the logo in the middle (its bars grow in), which then shrinks into the band (phones,
+  tablets) or the desktop panel while the logo flies into place and the form rises in (~1.3s).
+  A head script sets `html[data-sf-splash]` before first paint so the form never flashes.
+- Phones and tablets, login <-> register: "band dip". The band drops to cover the screen with
+  the logo, the route changes underneath, and it rises onto the new form (`AuthSwitchLink`).
+  Reduced motion skips both.
+- Pages render only their form; non-form screens (loading, workspace picker, no access) call
+  `useAuthFramePlain()`. Fields enter one after another (`.sf-stagger`); completed steps pop a
+  check mark and fill the connecting line.
+
+**Forms and controls**
+- Never ship a native browser widget's look. Use the themed primitives. For example, every
+  dropdown uses `components/ui/Select.tsx` through `SelectField`; it is searchable for long
+  lists.
+- Pick smart defaults instead of asking. For example, time zone fields pre-select the device's
+  zone (`lib/timezone.ts`).
+- Phones get bottom sheets (`Dialog`), with no close X; desktop gets centred modals.
+
+**Motion:** `transform` and `opacity` only, short (140–320ms, the `--sf-duration-*` tokens),
+and off under `prefers-reduced-motion`. App-like touch: no zoom, hidden scrollbars on touch.
 
 ## Don'ts
 
