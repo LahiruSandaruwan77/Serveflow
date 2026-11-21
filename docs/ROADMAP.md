@@ -13,12 +13,12 @@ Milestones for the MVP (SRS Section 9.1). Create one GitHub milestone per sectio
 - [x] Flyway V2: restaurant-consistent order items and modifiers, same-order refunds (review fixes)
 - [x] Maven wrapper and npm lockfile committed
 - [x] Branch protection and project board configured
-## M1 — Walking skeleton
+## M1 — Walking skeleton ✅
  
 Goal: one request travels browser → API → database → back, with real auth and tenant isolation.
  
 - [x] JPA entities for users, tenants, memberships, restaurants, branches (`ddl-auto: validate` passes) — #13
-- [ ] Module boundary test with Spring Modulith (other modules may import only `api` and `event`)
+- [x] Module boundary test with Spring Modulith (other modules may import only `api` and `event`)
 - [x] Register business (FR-009, UC-01) — creates user, tenant, OWNER membership, restaurant and branch in one transaction — #14
 - [x] Login, refresh-token rotation, logout (FR-001, FR-002, FR-069; ADR-03) — #15
 - [x] `GET /me` with memberships (FR-070) — #15
