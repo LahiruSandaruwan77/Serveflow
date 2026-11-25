@@ -23,3 +23,19 @@ frontend/out/
 frontend/build/
 frontend/next-env.d.ts
 frontend/*.tsbuildinfo
+
+# Design prototype (reference only)
+design/demo-ui/node_modules/
+design/demo-ui/dist/
+
+# Agent skills: local state and platform binaries
+.agents/skills/.impeccable/
+.agents/skills/.aider-desk/
+.agents/skills/impeccable/scripts/bin/
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Claude Code personal settings
+.claude/settings.local.json

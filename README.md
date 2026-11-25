@@ -6,6 +6,8 @@ Multi-tenant restaurant management SaaS: QR ordering, POS, kitchen display, paym
 - Data model: [`docs/erd/erd.mmd`](docs/erd/erd.mmd) ([image](docs/erd/erd.png))
 - Plan: [`docs/ROADMAP.md`](docs/ROADMAP.md)
 - How we work: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- Design reference: [`design/demo-ui/`](design/demo-ui/) (Figma prototype — check here first for any UI)
+- AI agent rules and skills: [`AGENTS.md`](AGENTS.md), [`.agents/`](.agents/)
 
 ## Repository layout
 
@@ -32,6 +34,8 @@ serveflow/
 │       ├── features/        feature code (menu, orders, …)
 │       └── lib/api/         API client
 ├── docs/                    SRS, ERD, database checks, roadmap
+├── design/demo-ui/          Figma-made UI prototype (reference only, never imported by the app)
+├── .agents/                 AI agent rules and skills (.claude/skills is a symlink to .agents/skills)
 ├── docker-compose.yml       local PostgreSQL
 └── .github/                 CI, Dependabot, PR and issue templates
 ```
@@ -82,7 +86,7 @@ Then configure the GitHub repository as described in [CONTRIBUTING.md → Reposi
 ## Running locally
 
 ```bash
-# Database
+# Database → localhost:5433 (not 5432, so it never clashes with a local PostgreSQL install)
 docker compose up -d
 
 # Backend → http://localhost:8080  (Swagger UI: /swagger-ui.html, health: /actuator/health)
@@ -98,6 +102,8 @@ npm run dev
 The home page shows an "API online" indicator once the frontend can reach the backend.
 
 When run from `backend/`, Spring Boot also starts the Compose database automatically.
+
+`./mvnw spring-boot:run` uses the `dev` profile (`application-dev.yml`): a development-only JWT secret and a non-`Secure` refresh cookie so login works over `http://localhost`. Anywhere else, set `JWT_SECRET` to at least 32 random bytes (e.g. `openssl rand -base64 48`); the backend refuses to start without it.
 
 ## Testing
 

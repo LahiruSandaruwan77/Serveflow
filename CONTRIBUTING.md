@@ -107,7 +107,19 @@ Configure once in GitHub → Settings.
 ## Backend conventions
  
 - **Build tool:** use the Maven wrapper (`./mvnw` on macOS/Linux, `.\mvnw.cmd` on Windows), not a locally installed `mvn`.
-- **Module boundaries:** a module exposes services and events from its top-level package; entities, repositories and internals live in sub-packages and are not used by other modules.
+- **Module package layout** (`lk.serveflow.<module>`):
+
+  ```text
+  <module>/api        public: interfaces + records other modules may use
+  <module>/event      public: events other modules may listen to
+  <module>/internal/{controller,service,repository,model,dto,mapper,exception}   private to the module
+  shared/{config,persistence,web,exception,validation}   usable by every module; never imports from a module
+  ```
+
+  - Entities and their enums go in `internal.model`, Spring Data repositories in `internal.repository`.
+  - Create a sub-package only when it has classes.
+  - Tests live in the package of the class they test (e.g. repository integration tests in `internal.repository`).
+- **Module boundaries:** other modules may import only `<module>.api` and `<module>.event`, never anything under `<module>.internal`. Reference another module's data by ID (e.g. `userId` as a `UUID`), not with a JPA relationship.
 - **Tenant scoping:** every repository query on tenant-owned data filters by `tenant_id` from the resolved tenant context — never from the request body.
 - **Money:** `BigDecimal`, scale 2, `RoundingMode.HALF_UP`. Never `double`.
 - **Time:** `Instant`/`OffsetDateTime` in UTC; business date via the branch timezone.

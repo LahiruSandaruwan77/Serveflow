@@ -165,8 +165,8 @@ Modules communicate through public service interfaces and domain events, not by 
 | ID | Decision | Rationale |
 |---|---|---|
 | ADR-01 | **Shared database, shared schema, `tenant_id` on every tenant-owned table.** Child tables use composite foreign keys such as `(tenant_id, branch_id) → branches(tenant_id, id)`. Every repository query is tenant-scoped. PostgreSQL Row-Level Security is a later defence-in-depth option. | Cheapest to run and scale for many small tenants; composite FKs make cross-tenant references impossible at the database level, not only in code. |
-| ADR-02 | **Tenant context in the URL path**: `/api/v1/tenants/{tenantId}/...`. A request filter resolves the caller's membership for that tenant on every request and rejects the request if there is none. | Users can belong to several tenants (BR-003); a path parameter is explicit, cacheable and easy to test. The JWT identifies the user only. |
-| ADR-03 | **Short-lived access JWT (15 min) + opaque refresh token** in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, stored hashed and rotated on each use. Reuse of a rotated token revokes the whole token family. | Meets NFR-006. Roles and statuses are read from the database (with a short cache), so deactivating a user or tenant takes effect within the cache window rather than at token expiry. |
+| ADR-02 | **Tenant context in the URL path**: `/api/v1/tenants/{tenantId}/...`. A request interceptor (a Spring MVC `HandlerInterceptor`, after authentication) resolves the caller's membership for that tenant on every request and rejects the request if there is none; services read the tenant only from the resulting tenant context. | Users can belong to several tenants (BR-003); a path parameter is explicit, cacheable and easy to test. The JWT identifies the user only. |
+| ADR-03 | **Short-lived access JWT (15 min) + opaque refresh token** in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, stored hashed and rotated on each use. Reuse of a rotated token revokes the whole token family. | Meets NFR-006. Roles and statuses are read from the database (with a short cache), so deactivating a user or tenant takes effect within the cache window rather than at token expiry. Implementation: HS256 JWT with only `sub`, `iss`, `iat`, `exp`, `jti`; cookie `sf_refresh` with `Path=/api/v1/auth`, 256-bit value stored as SHA-256. `Secure` is configurable only so local HTTP development works. Two simultaneous refreshes with one token count as reuse, so clients must serialise refreshes (one in flight across tabs). |
 | ADR-04 | **STOMP over WebSocket for staff interfaces.** JWT is validated on `CONNECT`; every `SUBSCRIBE` is authorized against tenant and branch. Events are published only **after the database transaction commits**. Payloads carry identifiers; clients re-fetch via REST. | Prevents events for rolled-back orders and keeps REST authoritative (Section 5.3). |
 | ADR-05 | **Customers track order status by polling** a public endpoint every 10–15 seconds using the order's unguessable `public_token`. | Keeps the anonymous attack surface off the WebSocket broker in the MVP. Can move to a public topic later. |
 | ADR-06 | **Money as `NUMERIC(12,2)`** in PostgreSQL and `BigDecimal` in Java, rounding `HALF_UP` to 2 decimal places per calculated component. Rates are `NUMERIC(5,4)`. **One currency per tenant.** | Exact arithmetic (NFR-027); multi-currency per tenant is not needed for the initial market. |
@@ -796,6 +796,35 @@ Interfaces are responsive and give clear feedback for success, validation failur
 | POST | `/public/qr/{qrToken}/orders` | Submit QR order |
 | GET | `/public/orders/{publicToken}` | Track order |
 | GET/PATCH | `/platform/tenants`, `/platform/tenants/{id}/status` | Platform administration |
+
+**Error codes**
+
+Every error response is `application/problem+json` (ADR-13) with `type`, `title`, `status`, `detail`, `instance` and a stable `code`. Clients branch on `code`, never on `detail` text.
+
+| Code | HTTP status | When it happens |
+|---|---|---|
+| `VALIDATION_FAILED` | 400 | A field fails Bean Validation, a JSON value has the wrong type (e.g. text for a number), or the body contains a field the endpoint does not accept. The response has an `errors` object mapping each field path to a message, e.g. `{ "owner.email": "must be a well-formed email address", "branch.taxRate": "must be a number", "branch.email": "is not a known field" }`. |
+| `MALFORMED_REQUEST` | 400 | The body is missing or is not parseable JSON. No `errors` object. |
+| `EMAIL_TAKEN` | 409 | Registration (`POST /auth/register`) with an email that already exists, ignoring case and surrounding spaces. |
+| `INVALID_CREDENTIALS` | 401 | Login (`POST /auth/login`) with an unknown email or a wrong password. Both cases return the same body, so the response does not reveal which emails are registered. |
+| `ACCOUNT_INACTIVE` | 403 | The user is `INACTIVE` (FR-008): login with the correct password, refresh, or any authenticated request such as `GET /me`. |
+| `TOO_MANY_ATTEMPTS` | 429 | Login after 5 failed attempts for the same email within 15 minutes; refused for 15 minutes, even with the correct password (NFR-029). The `Retry-After` header gives the remaining seconds. |
+| `INVALID_REFRESH_TOKEN` | 401 | Refresh (`POST /auth/refresh`) with a missing, unknown, expired or already-used `sf_refresh` cookie. Reusing a rotated token also revokes every token in its family (FR-069). The response clears the cookie; the client must log in again. |
+| `UNAUTHORIZED` | 401 | A protected endpoint was called without a valid access token: missing, expired, tampered, wrong issuer or not a bearer token. Same body in every case; the response also has `WWW-Authenticate: Bearer`. The client should refresh once, then send the user to login. |
+| `TENANT_NOT_FOUND` | 404 | Any `/tenants/{tenantId}/...` request where the tenant id is malformed, does not exist, or the caller has no membership in it (FR-005, FR-007). Same body in every case, so a tenant's existence is never revealed. A SUPER_ADMIN without a membership gets this too (2.4.1). |
+| `MEMBERSHIP_INACTIVE` | 403 | The caller's membership in the tenant in the path is `INACTIVE` (FR-008). Checked on every request, so it applies from the next request after deactivation. |
+| `TENANT_SUSPENDED` | 403 | The tenant in the path is `SUSPENDED` (BR-031). Checked after `ACCOUNT_INACTIVE` and `MEMBERSHIP_INACTIVE`. |
+| `FORBIDDEN` | 403 | The caller is a member of the tenant, but their role may not perform the operation (FR-004, 2.5), e.g. a MANAGER or CASHIER creating a branch. |
+| `BRANCH_NOT_FOUND` | 404 | The branch does not exist or belongs to another tenant (FR-007). Never 403 for another tenant's branch. |
+| `BRANCH_FORBIDDEN` | 403 | The branch belongs to the caller's tenant, but their membership is restricted to other branches (BR-004, FR-006). |
+| `RESTAURANT_NOT_FOUND` | 404 | The restaurant (e.g. `restaurantId` when creating a branch) does not exist or belongs to another tenant; the two cases are not distinguished. |
+| `BRANCH_CODE_TAKEN` | 409 | Creating a branch with a code another branch of the same tenant already uses, compared after trimming and upper-casing (FR-013). Enforced by a unique constraint, so of two simultaneous requests exactly one succeeds. |
+| `INTERNAL_ERROR` | 500 | Any unexpected error. The response contains only a generic message and a `correlationId`; details are logged server-side (NFR-013). |
+| HTTP status name, e.g. `UNSUPPORTED_MEDIA_TYPE`, `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `NOT_FOUND` | 415, 405, 406, 404 … | Errors raised by the web framework before the request reaches an endpoint. The code is the upper-case HTTP status name. |
+
+**Unknown JSON fields are rejected on every endpoint** (`VALIDATION_FAILED`, NFR-007), so a client sending a field that is not in the contract finds out immediately instead of it being silently ignored.
+
+New modules add their own codes to this table (for example invalid order transitions, stale versions and business-rule violations).
 
 ### 5.3 WebSocket Interface
 

@@ -1,9 +1,478 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
+/*
+ * Design tokens ported from design/demo-ui/src/index.css (`:root`). These --sf-* values are the
+ * primitives; the @theme block below maps them to Tailwind names (bg-brand, text-muted, ...).
+ * Do not add colors, radii or shadows here without adding them to the Demo UI token table.
+ */
+:root {
+  --sf-brand-primary: #2563eb;
+  --sf-brand-primary-hover: #1d4ed8;
+  --sf-brand-accent: #3b82f6;
+  --sf-brand-soft: #dbeafe;
+  --sf-brand-subtle: #eff6ff;
+  --sf-surface-canvas: #f3f6fc;
+  --sf-surface-primary: #ffffff;
+  --sf-surface-secondary: #f8fafc;
+  --sf-text-primary: #0f172a;
+  --sf-text-secondary: #64748b;
+  --sf-border-default: #e2e8f0;
+  --sf-success: #16a34a;
+  --sf-warning: #d97706;
+  --sf-error: #dc2626;
+  --sf-gradient-primary: linear-gradient(135deg, #3b82f6 0%, #2563eb 50%, #1d4ed8 100%);
+  --sf-radius-control: 10px;
+  --sf-radius-card: 18px;
+  --sf-radius-modal: 20px;
+  --sf-shadow-card: 0 6px 20px rgba(37, 99, 235, 0.06);
+
+  /* Dashboard shell geometry (design/demo-ui/src/dashboard.css) */
+  --sf-dashboard-sidebar-width: 248px;
+  /* Widest the page content grows; centred beyond this on very large screens. */
+  --sf-dashboard-content-max: 1600px;
+  /* Desktop sidebar when collapsed to an icon rail (see .sf-rail). */
+  --sf-dashboard-rail-width: 80px;
+  --sf-dashboard-header-height: 72px;
+  --sf-dashboard-tablet-header-height: 64px;
+  --sf-dashboard-mobile-header-height: 56px;
+  --sf-dashboard-canvas-radius: 30px;
+
+  /*
+   * Motion (emil-design-eng, animation-performance): only transform and opacity animate, UI
+   * motion stays under ~320ms, enter/exit use a strong ease-out, sheets and drawers the iOS
+   * drawer curve. prefers-reduced-motion turns all of it off (bottom of this file).
+   */
+  --sf-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --sf-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --sf-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --sf-duration-press: 140ms;
+  --sf-duration-popover: 170ms;
+  --sf-duration-modal: 220ms;
+  --sf-duration-sheet: 320ms;
+  --sf-duration-page: 240ms;
+  --sf-duration-rail: 280ms;
+}
+
+/*
+ * Shell breakpoints. `desk:` = 1024px and up: the left sidebar rail (desktops and large tablets
+ * such as a 13" iPad). `compact:` = below 1024px: phones and smaller tablets get the mobile shell
+ * with the bottom bar. Keep in sync with DESKTOP in TenantShell.tsx.
+ */
+@custom-variant desk (@media (min-width: 64rem));
+@custom-variant compact (@media (max-width: 63.98rem));
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-brand: var(--sf-brand-primary);
+  --color-brand-hover: var(--sf-brand-primary-hover);
+  --color-brand-accent: var(--sf-brand-accent);
+  --color-brand-soft: var(--sf-brand-soft);
+  --color-brand-subtle: var(--sf-brand-subtle);
+  --color-canvas: var(--sf-surface-canvas);
+  --color-surface: var(--sf-surface-primary);
+  --color-surface-2: var(--sf-surface-secondary);
+  --color-ink: var(--sf-text-primary);
+  --color-muted: var(--sf-text-secondary);
+  --color-line: var(--sf-border-default);
+  --color-success: var(--sf-success);
+  --color-warning: var(--sf-warning);
+  --color-error: var(--sf-error);
+
+  --radius-control: var(--sf-radius-control);
+  --radius-card: var(--sf-radius-card);
+  --radius-modal: var(--sf-radius-modal);
+  --shadow-card: var(--sf-shadow-card);
+
+  --ease-sf-out: var(--sf-ease-out);
+  --ease-sf-drawer: var(--sf-ease-drawer);
+}
+
+@utility bg-sf-gradient {
+  background-image: var(--sf-gradient-primary);
+}
+
+@utility focus-ring {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+}
+
+html {
+  font-synthesis: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Touch: no grey tap flash (we draw our own pressed states) and no double-tap zoom delay.
+     `manipulation` still allows pinch zoom, which low-vision users need (WCAG 1.4.4). */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  min-width: 320px;
+  background: var(--sf-surface-canvas);
+  color: var(--sf-text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Browser autofill paints its own pale background inside the input, which shows as a box inside
+ * our field (very visible on the dark AUTH-01 login card). Keep the field's own colours instead.
+ */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--sf-text-primary);
+  caret-color: var(--sf-text-primary);
+  box-shadow: 0 0 0 1000px var(--sf-autofill-bg, #ffffff) inset;
+  transition: background-color 9999s ease-out 0s;
+}
+input[data-appearance="dark"] {
+  --sf-autofill-bg: #16243a;
+}
+input[data-appearance="dark"]:-webkit-autofill,
+input[data-appearance="dark"]:-webkit-autofill:hover,
+input[data-appearance="dark"]:-webkit-autofill:focus {
+  -webkit-text-fill-color: #e2e8f0;
+  caret-color: #e2e8f0;
+}
+input:autofill {
+  background-color: var(--sf-autofill-bg, #ffffff);
+}
+
+/* Page enter: a short rise + fade when a route mounts (template.tsx). Enter only, so navigation
+   never waits on an exit animation. */
+@keyframes sf-page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+}
+/*
+ * fill-mode "backwards", not "both": a transform kept after the animation would make this wrapper
+ * the containing block for position: fixed children (e.g. the floating action button).
+ */
+.sf-page-enter {
+  animation: sf-page-in var(--sf-duration-page) var(--sf-ease-out) backwards;
+}
+
+/* Wizard steps slide in from the side they come from. */
+@keyframes sf-step-forward {
+  from {
+    opacity: 0;
+    transform: translate3d(20px, 0, 0);
+  }
+}
+@keyframes sf-step-back {
+  from {
+    opacity: 0;
+    transform: translate3d(-20px, 0, 0);
+  }
+}
+.sf-step-enter[data-direction="forward"] {
+  animation: sf-step-forward var(--sf-duration-page) var(--sf-ease-out) backwards;
+}
+.sf-step-enter[data-direction="back"] {
+  animation: sf-step-back var(--sf-duration-page) var(--sf-ease-out) backwards;
+}
+
+/*
+ * Auth opening splash and band dip (features/auth/authMotion.ts). The overlay is hidden unless
+ * the root layout's inline script set html[data-sf-splash] (first auth visit this session) or the
+ * band dip shows it. The logo's entrance is CSS so it plays before hydration: it rises in and its
+ * bars grow one after another. If scripts never run, the overlay steps aside after 4s.
+ */
+.sf-splash {
+  display: none;
+}
+.sf-splash-mark {
+  transform: scale(1.4);
+}
+html[data-sf-splash] .sf-splash {
+  display: block;
+  animation: sf-splash-failsafe 0s 4s forwards;
+}
+html[data-sf-splash] .sf-auth-content {
+  opacity: 0;
+  animation: sf-splash-failsafe-content 0s 4s forwards;
+}
+html[data-sf-splash] .sf-splash-mark {
+  animation: sf-splash-logo-in 460ms var(--sf-ease-out) both;
+}
+html[data-sf-splash] .sf-splash-mark i b {
+  transform-origin: bottom;
+  animation: sf-splash-bar 520ms var(--sf-ease-out) both;
+}
+html[data-sf-splash] .sf-splash-mark i b:nth-child(1) {
+  animation-delay: 120ms;
+}
+html[data-sf-splash] .sf-splash-mark i b:nth-child(2) {
+  animation-delay: 180ms;
+}
+html[data-sf-splash] .sf-splash-mark i b:nth-child(3) {
+  animation-delay: 240ms;
+}
+@keyframes sf-splash-logo-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(1.3);
+  }
+}
+@keyframes sf-splash-bar {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+}
+@keyframes sf-splash-failsafe {
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes sf-splash-failsafe-content {
+  to {
+    opacity: 1;
+  }
+}
+
+/*
+ * Auth frame: the form slides in when /login and /register swap (AuthFrame). Phone and tablet
+ * move forward (register comes from the right). On desktop the dark panel slides across
+ * first, so the form comes from the side the panel just left and waits for it to pass.
+ */
+@keyframes sf-auth-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--sf-auth-x, 24px), 0, 0);
+  }
+}
+.sf-auth-swap {
+  animation: sf-auth-in var(--sf-duration-sheet) var(--sf-ease-out) backwards;
+}
+.sf-auth-swap[data-to="login"] {
+  --sf-auth-x: -24px;
+}
+@media (min-width: 64rem) {
+  .sf-auth-swap {
+    animation-duration: 360ms;
+    animation-delay: 220ms;
+  }
+  .sf-auth-swap[data-to="register"] {
+    --sf-auth-x: -32px;
+  }
+  .sf-auth-swap[data-to="login"] {
+    --sf-auth-x: 32px;
+  }
+}
+
+/*
+ * Form fields arrive one after another (auth forms, wizard steps): a short rise on first paint, or
+ * a slide from the side the wizard moves toward (`data-direction`). 35ms apart, first six only, so
+ * the whole group lands inside ~420ms. Transform + opacity only.
+ */
+@keyframes sf-stagger-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--sf-stagger-x, 0), var(--sf-stagger-y, 8px), 0);
+  }
+}
+.sf-stagger > * {
+  animation: sf-stagger-in var(--sf-duration-page) var(--sf-ease-out) backwards;
+}
+.sf-stagger[data-direction="forward"] {
+  --sf-stagger-x: 20px;
+  --sf-stagger-y: 0px;
+}
+.sf-stagger[data-direction="back"] {
+  --sf-stagger-x: -20px;
+  --sf-stagger-y: 0px;
+}
+.sf-stagger > :nth-child(2) { animation-delay: 35ms; }
+.sf-stagger > :nth-child(3) { animation-delay: 70ms; }
+.sf-stagger > :nth-child(4) { animation-delay: 105ms; }
+.sf-stagger > :nth-child(5) { animation-delay: 140ms; }
+.sf-stagger > :nth-child(n + 6) { animation-delay: 175ms; }
+
+/* A completed step's check mark pops in (from 0.6, never from 0). */
+@keyframes sf-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.sf-pop-in {
+  animation: sf-pop-in 200ms var(--sf-ease-out) backwards;
+}
+
+/*
+ * Dialog (components/ui/Dialog.tsx), on the native <dialog>. Centered modal from 640px: fades and
+ * scales from 0.96 (never from 0). Phones: a bottom sheet that slides up with the drawer curve.
+ * Enter uses @starting-style, exit uses [data-state="closed"] while the dialog is still open.
+ */
+.sf-dialog {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--sf-duration-modal) var(--sf-ease-out),
+    transform var(--sf-duration-modal) var(--sf-ease-out);
+}
+.sf-dialog[data-state="closed"] {
+  opacity: 0;
+  transform: scale(0.96);
+}
+@starting-style {
+  .sf-dialog[open] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.sf-dialog::backdrop {
+  background: rgb(15 23 42 / 0.45);
+  opacity: 1;
+  transition: opacity var(--sf-duration-modal) var(--sf-ease-out);
+}
+.sf-dialog[data-state="closed"]::backdrop {
+  opacity: 0;
+}
+@starting-style {
+  .sf-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+@media (max-width: 639px) {
+  .sf-dialog {
+    transition: transform var(--sf-duration-sheet) var(--sf-ease-drawer);
+  }
+  .sf-dialog[data-state="closed"] {
+    opacity: 1;
+    transform: translate3d(0, 100%, 0);
+  }
+  @starting-style {
+    .sf-dialog[open] {
+      opacity: 1;
+      transform: translate3d(0, 100%, 0);
+    }
+  }
+  .sf-dialog::backdrop {
+    transition-duration: var(--sf-duration-sheet);
+  }
+}
+
+/*
+ * Skeleton blocks (components/ui/Skeleton.tsx), from design/demo-ui `.card-skeleton`,
+ * `.table-skeleton`, `.page-skeleton`: #e2e8f0 blocks with the #f1f5f9 shimmer. The shimmer is a
+ * pseudo-element moved with transform (the Demo UI animates background-position, which repaints
+ * every frame). Reduced motion leaves plain blocks.
+ */
+.sf-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+.sf-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(241 245 249 / 0.9), transparent);
+  transform: translate3d(-100%, 0, 0);
+  animation: sf-shimmer 1.5s ease-in-out infinite;
+}
+.sf-skeleton[data-tone="dark"] {
+  background: rgb(255 255 255 / 0.08);
+}
+.sf-skeleton[data-tone="dark"]::after {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.07), transparent);
+}
+@keyframes sf-shimmer {
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+/* Select list (components/ui/Select.tsx): drops from the trigger, or rises when it opens above. */
+.sf-select-surface {
+  transform-origin: top center;
+  animation: sf-select-in var(--sf-duration-popover) var(--sf-ease-out) backwards;
+}
+.sf-select-surface[data-side="top"] {
+  transform-origin: bottom center;
+  --sf-select-from: 4px;
+}
+@keyframes sf-select-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--sf-select-from, -4px), 0) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+/*
+ * Phones and tablets (touch, or below the 1024px desktop breakpoint): hide scrollbars like a native
+ * app. Scrolling itself is unchanged; desktop mice keep their scrollbars.
+ */
+@media (pointer: coarse), (max-width: 1023px) {
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/*
+ * Desktop and large-tablet sidebar rail (TenantShell: <div class="sf-shell" data-rail> around
+ * <aside class="sf-rail"> and <div class="sf-shell-content">). Collapsed it shows icons only; open,
+ * it pushes the page over instead of covering it. TenantShell decides when it is open (mouse
+ * hover, keyboard focus, or the header toggle on touch).
+ *
+ * Smoothness: the rail and the page move with the same curve and duration so they stay in step;
+ * everything inside the rail is width: 100% + nowrap, so links and the tenant box widen with it
+ * instead of snapping; labels fade in only once there is room.
+ */
+@media (min-width: 64rem) {
+  .sf-rail,
+  .sf-shell-content {
+    transition-duration: var(--sf-duration-rail);
+    transition-timing-function: var(--sf-ease-drawer);
+  }
+  .sf-rail {
+    width: var(--sf-dashboard-rail-width);
+    transition-property: width;
+    /* The rail only clips; nothing inside may scroll or be dragged sideways. */
+    /* clip, not hidden: a clipped box is not a scroll container, so focus or a trackpad swipe
+       can't shift the rail sideways. */
+    overflow: clip;
+    overscroll-behavior-x: none;
+  }
+  .sf-shell-content {
+    padding-left: var(--sf-dashboard-rail-width);
+    transition-property: padding-left;
+  }
+  .sf-shell[data-rail="open"] .sf-rail {
+    width: var(--sf-dashboard-sidebar-width);
+  }
+  .sf-shell[data-rail="open"] .sf-shell-content {
+    padding-left: var(--sf-dashboard-sidebar-width);
+  }
+
+  .sf-rail :is(.sf-rail-label, .sf-rail-logo strong) {
+    opacity: 0;
+    white-space: nowrap;
+    transition: opacity 90ms var(--sf-ease-out);
+  }
+  .sf-shell[data-rail="open"] .sf-rail :is(.sf-rail-label, .sf-rail-logo strong) {
+    opacity: 1;
+    transition: opacity 180ms var(--sf-ease-out) 110ms;
+  }
 }
