@@ -1,0 +1,40 @@
+package lk.serveflow.tenancy.api;
+
+import java.util.UUID;
+
+import lk.serveflow.shared.exception.ForbiddenException;
+
+/**
+ * Role and branch checks for tenant-scoped endpoints (FR-004–FR-007, BR-004, SRS 2.5). Every
+ * module calls this from its services; the checks use only the {@link TenantContext} resolved from
+ * the request path and the database, never ids from the request body.
+ *
+ * <p>Only usable while handling a {@code /api/v1/tenants/{tenantId}/**} request.
+ */
+public interface TenantAccess {
+
+    /**
+     * The caller's tenant context.
+     *
+     * @throws IllegalStateException outside a {@code /api/v1/tenants/{tenantId}/**} request
+     */
+    TenantContext current();
+
+    /**
+     * Returns the context if the caller's role is one of {@code allowed}.
+     *
+     * @throws ForbiddenException 403 {@code FORBIDDEN} otherwise
+     */
+    TenantContext requireRole(TenantRole... allowed);
+
+    /**
+     * Checks that {@code branchId} is a branch of the current tenant that the caller may use. OWNER
+     * and all-branches memberships pass for every branch of the tenant (BR-004).
+     *
+     * @throws BranchNotFoundException  404 {@code BRANCH_NOT_FOUND} if the branch does not exist or
+     *                                  belongs to another tenant (the two are not distinguished, FR-007)
+     * @throws BranchForbiddenException 403 {@code BRANCH_FORBIDDEN} if it is a branch of this tenant
+     *                                  that the caller is not assigned to
+     */
+    void requireBranch(UUID branchId);
+}

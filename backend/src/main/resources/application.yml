@@ -2,7 +2,7 @@ spring:
   application:
     name: serveflow
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/serveflow}
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/serveflow}   # docker-compose.yml maps 5433 → 5432
     username: ${DB_USERNAME:serveflow}
     password: ${DB_PASSWORD:serveflow}
   jpa:
@@ -15,6 +15,9 @@ spring:
           time_zone: UTC          # ADR-07
   flyway:
     enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true   # reject unexpected fields (NFR-007)
   docker:
     compose:
       # Local dev: starts PostgreSQL from the repo-root compose file when running from backend/
@@ -43,3 +46,10 @@ springdoc:
 serveflow:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  auth:
+    # HS256 key, at least 32 bytes (e.g. `openssl rand -base64 48`). No default: startup fails
+    # without it. The dev profile (application-dev.yml) supplies a development-only value.
+    jwt-secret: ${JWT_SECRET:}
+    access-token-ttl: 15m        # NFR-006
+    refresh-token-ttl: 14d       # NFR-006
+    cookie-secure: ${AUTH_COOKIE_SECURE:true}

@@ -1,0 +1,8 @@
+# Local development only (`./mvnw spring-boot:run` activates this profile).
+# Never use the values below anywhere else.
+serveflow:
+  auth:
+    # DEVELOPMENT-ONLY SECRET: publicly known, so any token signed with it is forgeable.
+    jwt-secret: ${JWT_SECRET:dev-only-insecure-jwt-secret-do-not-use-in-production}
+    # Local HTTP (http://localhost) cannot store Secure cookies.
+    cookie-secure: ${AUTH_COOKIE_SECURE:false}

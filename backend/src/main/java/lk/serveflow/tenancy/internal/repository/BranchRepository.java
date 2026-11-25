@@ -1,0 +1,42 @@
+package lk.serveflow.tenancy.internal.repository;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import lk.serveflow.tenancy.internal.model.Branch;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
+
+/**
+ * Tenant-owned (ADR-01): every finder takes the tenant id from the resolved tenant context,
+ * never from request input. No delete (ADR-12).
+ */
+public interface BranchRepository extends Repository<Branch, UUID> {
+
+    <S extends Branch> S save(S branch);
+
+    /** Saves and flushes, so a duplicate code surfaces here as {@code DataIntegrityViolationException}. */
+    <S extends Branch> S saveAndFlush(S branch);
+
+    Optional<Branch> findByTenantIdAndId(UUID tenantId, UUID id);
+
+    boolean existsByTenantIdAndId(UUID tenantId, UUID id);
+
+    List<Branch> findAllByTenantId(UUID tenantId);
+
+    List<Branch> findAllByTenantIdAndRestaurantId(UUID tenantId, UUID restaurantId);
+
+    /** Every branch of the tenant, ordered by name for display. */
+    @Query("select b from Branch b where b.tenantId = :tenantId order by lower(b.name), b.id")
+    List<Branch> findAllByTenantIdOrdered(@Param("tenantId") UUID tenantId);
+
+    /**
+     * The given branches of the tenant, ordered by name. Ids of other tenants' branches are ignored.
+     * Used for branch-restricted members, with ids from their tenant context (BR-004).
+     */
+    @Query("select b from Branch b where b.tenantId = :tenantId and b.id in :ids order by lower(b.name), b.id")
+    List<Branch> findAllByTenantIdAndIdInOrdered(@Param("tenantId") UUID tenantId, @Param("ids") Collection<UUID> ids);
+}
