@@ -105,7 +105,7 @@ Configure once in GitHub → Settings.
 - OpenAPI annotations updated; errors return problem details with a stable `code`.
 - A request body that references another tenant's or restaurant's data returns **422** or **404**, never **500**.
 - A schema change is a new Flyway migration, and `erd.mmd` and SRS section 8 are updated in the same pull request.
-- Audit rows go through `AuditService` and never contain passwords, tokens or token hashes.
+- Audit rows are written with `AuditLog.record(...)` (`lk.serveflow.audit.api`) and never contain passwords, tokens or token hashes.
 - UI works at phone width (customer pages) and tablet width (POS, kitchen).
 ## Backend conventions
  
