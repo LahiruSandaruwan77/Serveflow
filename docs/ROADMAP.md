@@ -36,11 +36,11 @@ Decide first: **AD-20** email provider for invitation and reset emails (links ca
 - [ ] **A:** Categories, items, image upload to object storage (FR-020–FR-023, ADR-11)
 - [ ] **A:** Modifier groups, options, assignment (FR-076–FR-079)
 - [ ] **A:** Branch price and availability, "sold out" toggle (FR-024, FR-025)
-- [ ] **B:** Restaurants create/edit; branch edit and deactivate (FR-011–FR-013)
+- [x] **B:** Restaurants create/edit; branch edit and deactivate (FR-011–FR-013) — #29
 - [ ] **B:** Invitations: issue, resend, revoke, accept with the BR-036 lifecycle and its required tests (FR-074, UC-10)
 - [ ] **B:** Staff list, role and branch assignment, deactivate, credential reset (FR-015–FR-018, FR-075)
 - [ ] **B:** Password change and forced change on first login (FR-071)
-- [ ] **B:** Tenant and branch settings (FR-072, FR-073)
+- [x] **B:** Tenant and branch settings (FR-072, FR-073) — #29
 ## M3 — Tables, QR and public menu (B)
  
 - [ ] Tables CRUD, QR token generation and regeneration (FR-027–FR-031, FR-081)
