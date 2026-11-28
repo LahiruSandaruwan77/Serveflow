@@ -12,8 +12,8 @@ import java.util.function.Consumer;
  * {@link #apply} calls the setter only when the value differs, so an unchanged entity stays clean
  * (no UPDATE, no {@code updated_at} bump) and a request that changes nothing writes no audit row.
  *
- * <p>{@link #asMap()} gives {@code {"field": {"old": …, "new": …}}} in the order the fields were
- * applied. Values are audit-friendly: enums as their name, {@code BigDecimal} as a plain string
+ * <p>{@link #asMap()} gives {@code {"field": {"old": …, "new": …}}} ({@code jsonb} does not keep the
+ * key order). Values are audit-friendly: enums as their name, {@code BigDecimal} as a plain string
  * (e.g. {@code "0.1800"}), and {@code null} kept, e.g. for a cleared phone.
  */
 final class Changes {
