@@ -79,7 +79,11 @@ public abstract class TenantIsolationTest extends AuthIntegrationTest {
         }
     }
 
+    public static final String UNAUTHORIZED = "UNAUTHORIZED";
+    public static final String FORBIDDEN = "FORBIDDEN";
     public static final String TENANT_NOT_FOUND = "TENANT_NOT_FOUND";
+    public static final String TENANT_SUSPENDED = "TENANT_SUSPENDED";
+    public static final String MEMBERSHIP_INACTIVE = "MEMBERSHIP_INACTIVE";
     public static final String BRANCH_NOT_FOUND = "BRANCH_NOT_FOUND";
     public static final String BRANCH_FORBIDDEN = "BRANCH_FORBIDDEN";
 
@@ -144,6 +148,11 @@ public abstract class TenantIsolationTest extends AuthIntegrationTest {
         jdbc.update("update tenants set status = ? where id = ?", status, tenantId);
     }
 
+    /** Changes the persona's role in its tenant, e.g. {@link Persona#CASHIER_A1} to {@code KITCHEN_STAFF}. */
+    protected void setMembershipRole(Persona persona, String role) {
+        jdbc.update("update tenant_memberships set role = ? where id = ?", role, membershipId(persona));
+    }
+
     protected UUID insertTenant(String name, String slug, String status) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
@@ -202,7 +211,12 @@ public abstract class TenantIsolationTest extends AuthIntegrationTest {
     /** Sends {@code request} as JSON with the persona's bearer token. */
     protected ResultActions performJson(Persona persona, MockHttpServletRequestBuilder request, Object body)
             throws Exception {
-        return perform(persona, request.contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body)));
+        return perform(persona, json(request, body));
+    }
+
+    /** Gives {@code request} a JSON body, for the {@code assert…} helpers that take a request builder. */
+    protected static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder request, Object body) {
+        return request.contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(body));
     }
 
     // ------------------------------------------------------------ assertions
@@ -215,6 +229,38 @@ public abstract class TenantIsolationTest extends AuthIntegrationTest {
             jsonPath("$.status").value(status).match(result);
             jsonPath("$.code").value(code).match(result);
         };
+    }
+
+    /**
+     * Without an access token the request gets 401 {@code UNAUTHORIZED} before any tenant check (ADR-03).
+     *
+     * @param request builds the request for the given tenant id; called once with tenant A
+     */
+    protected void assertNoTokenGets401(Function<UUID, MockHttpServletRequestBuilder> request) throws Exception {
+        mvc.perform(request.apply(tenantA)).andExpect(problem(401, UNAUTHORIZED));
+    }
+
+    /**
+     * The OWNER of the SUSPENDED tenant gets 403 {@code TENANT_SUSPENDED} on its own tenant (BR-031).
+     * For branch endpoints, build the request with {@link #suspendedBranch}.
+     *
+     * @param request builds the request for the given tenant id; called once with {@link #suspendedTenant}
+     */
+    protected void assertSuspendedTenantGets403(Function<UUID, MockHttpServletRequestBuilder> request)
+            throws Exception {
+        perform(Persona.SUSPENDED_TENANT_OWNER, request.apply(suspendedTenant))
+            .andExpect(problem(403, TENANT_SUSPENDED));
+    }
+
+    /**
+     * {@link Persona#INACTIVE_MEMBER_A} (an all-branches MANAGER whose membership is INACTIVE) gets 403
+     * {@code MEMBERSHIP_INACTIVE} on tenant A (FR-008).
+     *
+     * @param request builds the request for the given tenant id; called once with tenant A
+     */
+    protected void assertInactiveMembershipGets403(Function<UUID, MockHttpServletRequestBuilder> request)
+            throws Exception {
+        perform(Persona.INACTIVE_MEMBER_A, request.apply(tenantA)).andExpect(problem(403, MEMBERSHIP_INACTIVE));
     }
 
     /**

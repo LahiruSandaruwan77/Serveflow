@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import lk.serveflow.tenancy.internal.model.Branch;
+import lk.serveflow.tenancy.internal.model.BranchStatus;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -28,6 +29,9 @@ public interface BranchRepository extends Repository<Branch, UUID> {
     List<Branch> findAllByTenantId(UUID tenantId);
 
     List<Branch> findAllByTenantIdAndRestaurantId(UUID tenantId, UUID restaurantId);
+
+    /** How many of the restaurant's branches have this status; used before deactivating a restaurant. */
+    long countByTenantIdAndRestaurantIdAndStatus(UUID tenantId, UUID restaurantId, BranchStatus status);
 
     /** Every branch of the tenant, ordered by name for display. */
     @Query("select b from Branch b where b.tenantId = :tenantId order by lower(b.name), b.id")

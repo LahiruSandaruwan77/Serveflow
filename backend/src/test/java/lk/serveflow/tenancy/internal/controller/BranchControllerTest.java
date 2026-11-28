@@ -99,9 +99,12 @@ class BranchControllerTest extends TenantIsolationTest {
 
     @Test
     void returnsTheBranchWithOnlyPublicFields() throws Exception {
+        jdbc.update("update branches set email = 'a1@example.lk' where id = ?", branchA1);
+
         perform(Persona.OWNER_A, get(BRANCH, tenantA, branchA1))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$", aMapWithSize(12)))
+            .andExpect(jsonPath("$", aMapWithSize(13)))
+            .andExpect(jsonPath("$.email").value("a1@example.lk"))
             .andExpect(jsonPath("$.id").value(branchA1.toString()))
             .andExpect(jsonPath("$.restaurantId").value(restaurantA.toString()))
             .andExpect(jsonPath("$.name").value("A1 Colombo"))
@@ -145,7 +148,7 @@ class BranchControllerTest extends TenantIsolationTest {
     void ownerCreatesABranch_FR012() throws Exception {
         String body = performJson(Persona.OWNER_A, post(BRANCHES, tenantA), validRequest())
             .andExpect(status().isCreated())
-            .andExpect(jsonPath("$", aMapWithSize(12)))
+            .andExpect(jsonPath("$", aMapWithSize(13)))
             .andExpect(jsonPath("$.restaurantId").value(restaurantA.toString()))
             .andExpect(jsonPath("$.name").value("Kandy City"))
             .andExpect(jsonPath("$.code").value("KDY"))

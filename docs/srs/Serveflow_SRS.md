@@ -777,9 +777,11 @@ Interfaces are responsive and give clear feedback for success, validation failur
 | POST | `/auth/logout` | Revoke session |
 | GET | `/me` | Current user and memberships |
 | POST | `/invitations/{token}/accept` | Accept invitation |
-| GET/PATCH | `/tenants/{tenantId}` | Tenant settings |
-| CRUD | `/tenants/{tenantId}/restaurants` | Restaurants |
-| CRUD | `/tenants/{tenantId}/branches` | Branches and settings |
+| GET/PATCH | `/tenants/{tenantId}` | Tenant settings (PATCH: OWNER) |
+| GET/POST | `/tenants/{tenantId}/restaurants` | List/create restaurants (create: OWNER) |
+| GET/PATCH | `/tenants/{tenantId}/restaurants/{rid}` | Restaurant detail/edit, deactivate with `status` (edit: OWNER) |
+| GET/POST | `/tenants/{tenantId}/branches` | List/create branches (create: OWNER) |
+| GET/PATCH | `/tenants/{tenantId}/branches/{bid}` | Branch detail/edit; MANAGER of the branch edits only tax, service charge and QR settings (2.5) |
 | CRUD | `/tenants/{tenantId}/members`, `/invitations` | Staff |
 | CRUD | `/tenants/{tenantId}/restaurants/{rid}/categories`, `/items`, `/modifier-groups` | Menu |
 | PUT | `/tenants/{tenantId}/branches/{bid}/menu-items/{itemId}` | Branch price and availability |
@@ -818,11 +820,17 @@ Every error response is `application/problem+json` (ADR-13) with `type`, `title`
 | `BRANCH_NOT_FOUND` | 404 | The branch does not exist or belongs to another tenant (FR-007). Never 403 for another tenant's branch. |
 | `BRANCH_FORBIDDEN` | 403 | The branch belongs to the caller's tenant, but their membership is restricted to other branches (BR-004, FR-006). |
 | `RESTAURANT_NOT_FOUND` | 404 | The restaurant (e.g. `restaurantId` when creating a branch) does not exist or belongs to another tenant; the two cases are not distinguished. |
-| `BRANCH_CODE_TAKEN` | 409 | Creating a branch with a code another branch of the same tenant already uses, compared after trimming and upper-casing (FR-013). Enforced by a unique constraint, so of two simultaneous requests exactly one succeeds. |
+| `BRANCH_CODE_TAKEN` | 409 | Creating a branch, or changing a branch's code, to a code another branch of the same tenant already uses, compared after trimming and upper-casing (FR-013). Enforced by a unique constraint, so of two simultaneous requests exactly one succeeds. Setting a branch to its own current code is not a conflict. |
+| `BRANCH_FIELD_FORBIDDEN` | 403 | A MANAGER editing a branch (`PATCH /tenants/{tenantId}/branches/{bid}`) sent a field only an OWNER may change, i.e. anything other than `serviceChargeRate`, `taxRate`, `qrOrderingEnabled` and `qrAutoAccept` (FR-073, 2.5). Nothing in the request is applied; the message names the fields. |
+| `CURRENCY_LOCKED` | 409 | Changing the tenant currency (`PATCH /tenants/{tenantId}`) once the tenant has orders (FR-072). Sending the current currency is not a change and never fails. `currencyLocked` in the tenant response shows the state in advance. |
+| `RESTAURANT_HAS_ACTIVE_BRANCHES` | 409 | Setting a restaurant `INACTIVE` while any of its branches is still `ACTIVE` (ADR-12). Deactivate the branches first; reactivating a restaurant is always allowed. |
+| `BRANCH_HAS_OPEN_ORDERS` | 409 | Setting a branch `INACTIVE` while it has orders that are not yet `COMPLETED` or `CANCELLED` (ADR-12). |
 | `INTERNAL_ERROR` | 500 | Any unexpected error. The response contains only a generic message and a `correlationId`; details are logged server-side (NFR-013). |
 | HTTP status name, e.g. `UNSUPPORTED_MEDIA_TYPE`, `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `NOT_FOUND` | 415, 405, 406, 404 … | Errors raised by the web framework before the request reaches an endpoint. The code is the upper-case HTTP status name. |
 
 **Unknown JSON fields are rejected on every endpoint** (`VALIDATION_FAILED`, NFR-007), so a client sending a field that is not in the contract finds out immediately instead of it being silently ignored.
+
+**PATCH semantics.** Every field of a `PATCH` body is optional. An absent field is unchanged. An explicit `null` clears a field that may be empty (branch `address`, `phone`, `email`; restaurant `description`) and is `VALIDATION_FAILED` for every other field. A request that changes nothing returns `200` with the current values and writes no audit entry.
 
 New modules add their own codes to this table (for example invalid order transitions, stale versions and business-rule violations).
 
