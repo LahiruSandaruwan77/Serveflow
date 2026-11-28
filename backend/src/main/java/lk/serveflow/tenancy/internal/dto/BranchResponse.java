@@ -14,6 +14,7 @@ public record BranchResponse(
         String code,
         String address,
         String phone,
+        String email,
         String timezone,
         BigDecimal serviceChargeRate,
         BigDecimal taxRate,
@@ -23,7 +24,7 @@ public record BranchResponse(
 
     public static BranchResponse of(Branch branch) {
         return new BranchResponse(branch.getId(), branch.getRestaurantId(), branch.getName(), branch.getCode(),
-            branch.getAddress(), branch.getPhone(), branch.getTimezone(), branch.getServiceChargeRate(),
+            branch.getAddress(), branch.getPhone(), branch.getEmail(), branch.getTimezone(), branch.getServiceChargeRate(),
             branch.getTaxRate(), branch.isQrOrderingEnabled(), branch.isQrAutoAccept(), branch.getStatus());
     }
 }
