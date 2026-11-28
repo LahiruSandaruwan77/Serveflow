@@ -18,6 +18,9 @@ spring:
   jackson:
     deserialization:
       fail-on-unknown-properties: true   # reject unexpected fields (NFR-007)
+      # PATCH bodies (issue #29): an absent Optional record component is null (unchanged), an
+      # explicit JSON null is Optional.empty() (clear). Off by default in Jackson 3.
+      use-null-for-missing-reference-values: true
   docker:
     compose:
       # Local dev: starts PostgreSQL from the repo-root compose file when running from backend/

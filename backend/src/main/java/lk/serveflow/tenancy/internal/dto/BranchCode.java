@@ -3,6 +3,7 @@ package lk.serveflow.tenancy.internal.dto;
 import static java.lang.annotation.ElementType.FIELD;
 import static java.lang.annotation.ElementType.PARAMETER;
 import static java.lang.annotation.ElementType.RECORD_COMPONENT;
+import static java.lang.annotation.ElementType.TYPE_USE;
 import static java.lang.annotation.RetentionPolicy.RUNTIME;
 
 import java.lang.annotation.Documented;
@@ -18,7 +19,7 @@ import jakarta.validation.Payload;
  */
 @Documented
 @Constraint(validatedBy = BranchCodeValidator.class)
-@Target({FIELD, PARAMETER, RECORD_COMPONENT})
+@Target({FIELD, PARAMETER, RECORD_COMPONENT, TYPE_USE})
 @Retention(RUNTIME)
 public @interface BranchCode {
 
