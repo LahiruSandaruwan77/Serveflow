@@ -101,8 +101,11 @@ Configure once in GitHub → Settings.
  
 - Behaviour matches the SRS; if it doesn't, the SRS is updated in the same pull request.
 - Unit tests for logic (pricing, state transitions, permissions); integration tests for endpoints against real PostgreSQL.
-- Every new tenant-scoped endpoint has tests proving another tenant and an unassigned branch get **404/403**.
+-  Every new tenant-scoped endpoint has tests, built on the shared isolation test base, proving: no token → **401**, another tenant → **404**, an unassigned branch → **403**, and a role that isn't allowed → **403**.
 - OpenAPI annotations updated; errors return problem details with a stable `code`.
+- A request body that references another tenant's or restaurant's data returns **422** or **404**, never **500**.
+- A schema change is a new Flyway migration, and `erd.mmd` and SRS section 8 are updated in the same pull request.
+- Audit rows go through `AuditService` and never contain passwords, tokens or token hashes.
 - UI works at phone width (customer pages) and tablet width (POS, kitchen).
 ## Backend conventions
  
