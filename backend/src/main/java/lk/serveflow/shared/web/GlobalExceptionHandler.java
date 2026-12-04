@@ -2,11 +2,13 @@ package lk.serveflow.shared.web;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import jakarta.servlet.http.HttpServletRequest;
 import lk.serveflow.shared.exception.ServeflowException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -22,6 +24,7 @@ import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import tools.jackson.core.JacksonException;
@@ -40,6 +43,9 @@ import tools.jackson.databind.exc.UnrecognizedPropertyException;
  *   <li>Unparseable JSON or a missing body → 400 {@code MALFORMED_REQUEST}.</li>
  *   <li>Other framework errors (405, 415, …) → the HTTP status name, e.g. {@code METHOD_NOT_ALLOWED}.</li>
  * </ul>
+ *
+ * <p>{@code instance} is the request path, except that a token in a path listed in
+ * {@link #SECRET_PATH_PREFIXES} is replaced with {@value #REDACTED_SEGMENT}.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -50,22 +56,55 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    /**
+     * Paths whose next segment is a secret token (NFR-008). A problem's {@code instance} is normally
+     * the request path; for these the token is replaced with {@value #REDACTED_SEGMENT}, so an error
+     * response never repeats it.
+     */
+    static final List<String> SECRET_PATH_PREFIXES = List.of("/api/v1/auth/password-reset/");
+    static final String REDACTED_SEGMENT = "REDACTED";
+
     @ExceptionHandler(ServeflowException.class)
-    ResponseEntity<ProblemDetail> handleServeflow(ServeflowException ex) {
+    ResponseEntity<ProblemDetail> handleServeflow(ServeflowException ex, HttpServletRequest request) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getDetail());
         problem.setProperty("code", ex.getCode());
+        problem.setInstance(instanceOf(request));
         return ResponseEntity.status(ex.getStatus()).headers(ex.getHeaders()).body(problem);
     }
 
     @ExceptionHandler(Exception.class)
-    ProblemDetail handleUnexpected(Exception ex) {
+    ProblemDetail handleUnexpected(Exception ex, HttpServletRequest request) {
         String correlationId = UUID.randomUUID().toString();
         log.error("Unhandled error [correlationId={}]", correlationId, ex);
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
             HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred.");
         problem.setProperty("code", INTERNAL_ERROR);
         problem.setProperty("correlationId", correlationId);
+        problem.setInstance(instanceOf(request));
         return problem;
+    }
+
+    /**
+     * The request path as the problem's {@code instance}, with secret tokens redacted; {@code null}
+     * (no {@code instance}) if the path is not a valid URI.
+     */
+    static @Nullable URI instanceOf(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        if (path == null) {
+            return null;
+        }
+        for (String prefix : SECRET_PATH_PREFIXES) {
+            if (path.startsWith(prefix)) {
+                int end = path.indexOf('/', prefix.length());
+                path = prefix + REDACTED_SEGMENT + (end < 0 ? "" : path.substring(end));
+                break;
+            }
+        }
+        try {
+            return URI.create(path);
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
     }
 
     @Override
@@ -111,6 +150,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 && (problem.getProperties() == null || !problem.getProperties().containsKey("code"))) {
             HttpStatus resolved = HttpStatus.resolve(statusCode.value());
             problem.setProperty("code", resolved != null ? resolved.name() : "HTTP_" + statusCode.value());
+        }
+        if (body instanceof ProblemDetail problem && problem.getInstance() == null
+                && request instanceof ServletWebRequest servlet) {
+            problem.setInstance(instanceOf(servlet.getRequest()));
         }
         return super.createResponseEntity(body, headers, statusCode, request);
     }

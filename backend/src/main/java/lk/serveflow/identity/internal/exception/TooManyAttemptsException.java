@@ -11,9 +11,19 @@ public class TooManyAttemptsException extends ServeflowException {
 
     public static final String CODE = "TOO_MANY_ATTEMPTS";
 
+    /** For login. */
     public TooManyAttemptsException(Duration retryAfter) {
-        super(HttpStatus.TOO_MANY_REQUESTS, CODE, "Too many failed login attempts. Try again later.");
+        this(retryAfter, "Too many failed login attempts. Try again later.");
+    }
+
+    private TooManyAttemptsException(Duration retryAfter, String detail) {
+        super(HttpStatus.TOO_MANY_REQUESTS, CODE, detail);
         withHeader(HttpHeaders.RETRY_AFTER, Long.toString(retryAfterSeconds(retryAfter)));
+    }
+
+    /** For a password change after too many wrong current passwords (FR-071). */
+    public static TooManyAttemptsException forPasswordChange(Duration retryAfter) {
+        return new TooManyAttemptsException(retryAfter, "Too many incorrect current passwords. Try again later.");
     }
 
     /** Rounded up, and at least 1, so a client never retries before the lock has ended. */
