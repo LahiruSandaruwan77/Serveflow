@@ -38,6 +38,9 @@ public interface BranchMembershipRepository extends Repository<BranchMembership,
     @Query("select bm.branchId from BranchMembership bm where bm.tenantId = :tenantId and bm.membershipId = :membershipId")
     List<UUID> findBranchIds(@Param("tenantId") UUID tenantId, @Param("membershipId") UUID membershipId);
 
+    /** Branch assignments of several memberships of one tenant in one query (staff list, NFR-011). */
+    List<BranchMembership> findAllByTenantIdAndMembershipIdIn(UUID tenantId, Collection<UUID> membershipIds);
+
     /**
      * Branch assignments of several memberships at once ({@code GET /me}). Both id sets must come
      * from the authenticated user's own memberships, never from request input.
