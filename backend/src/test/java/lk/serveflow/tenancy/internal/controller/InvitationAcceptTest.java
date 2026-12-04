@@ -255,12 +255,14 @@ class InvitationAcceptTest extends InvitationTestSupport {
     @Test
     void anotherLoggedInUserIs403_FR074() throws Exception {
         Issued issued = issuedCashier(KAMAL);
+        int membershipsBefore = count("select count(*) from tenant_memberships where tenant_id = ?", tenantA);
 
         acceptWithToken(issued.token(), token(Persona.OWNER_B)).andExpect(problem(403, "INVITATION_EMAIL_MISMATCH"));
         acceptWithToken(issued.token(), token(Persona.NO_MEMBERSHIP)).andExpect(problem(403, "INVITATION_EMAIL_MISMATCH"));
 
         assertThat(storedStatus(issued.id())).isEqualTo("PENDING");
-        assertThat(count("select count(*) from tenant_memberships where tenant_id = ?", tenantA)).isEqualTo(4);
+        assertThat(count("select count(*) from tenant_memberships where tenant_id = ?", tenantA))
+            .isEqualTo(membershipsBefore);
     }
 
     @Test
