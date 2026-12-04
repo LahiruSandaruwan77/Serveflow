@@ -44,6 +44,13 @@ class UserAccountsService implements UserAccounts {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<UserSummary> findByEmail(String email) {
+        String normalized = Emails.normalize(email);
+        return normalized == null ? Optional.empty() : users.findByEmail(normalized).map(UserAccountsService::toSummary);
+    }
+
+    @Override
     public UserSummary createUser(NewUser newUser) {
         User user = new User(newUser.email(), passwordEncoder.encode(newUser.rawPassword()), newUser.fullName());
         user.setPhone(newUser.phone());
