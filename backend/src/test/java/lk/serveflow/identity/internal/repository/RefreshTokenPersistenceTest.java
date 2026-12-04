@@ -75,4 +75,25 @@ class RefreshTokenPersistenceTest {
         assertThat(tokens.findAllByFamilyId(family)).containsExactlyInAnyOrder(first, second);
         assertThat(tokens.findByTokenHash("hash-1").orElseThrow().getRevokedAt()).isNull();
     }
+
+    @Test
+    void revokesEveryOpenTokenOfTheUserInEveryFamily() {
+        User other = users.save(new User("other-owner@example.lk", "x", "Other Owner"));
+        Instant expiresAt = Instant.parse("2026-12-01T00:00:00Z");
+        Instant earlier = Instant.parse("2026-11-01T00:00:00Z");
+        Instant now = Instant.parse("2026-11-20T00:00:00Z");
+        tokens.save(new RefreshToken(user.getId(), "family-1", UUID.randomUUID(), expiresAt, null));
+        tokens.save(new RefreshToken(user.getId(), "family-2", UUID.randomUUID(), expiresAt, null));
+        RefreshToken alreadyRevoked = new RefreshToken(user.getId(), "revoked", UUID.randomUUID(), expiresAt, null);
+        alreadyRevoked.setRevokedAt(earlier);
+        tokens.save(alreadyRevoked);
+        tokens.save(new RefreshToken(other.getId(), "other-user", UUID.randomUUID(), expiresAt, null));
+
+        assertThat(tokens.revokeAllForUser(user.getId(), now)).isEqualTo(2);
+
+        assertThat(tokens.findByTokenHash("family-1").orElseThrow().getRevokedAt()).isEqualTo(now);
+        assertThat(tokens.findByTokenHash("family-2").orElseThrow().getRevokedAt()).isEqualTo(now);
+        assertThat(tokens.findByTokenHash("revoked").orElseThrow().getRevokedAt()).isEqualTo(earlier);
+        assertThat(tokens.findByTokenHash("other-user").orElseThrow().getRevokedAt()).isNull();
+    }
 }

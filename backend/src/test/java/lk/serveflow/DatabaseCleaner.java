@@ -18,7 +18,7 @@ public final class DatabaseCleaner {
     public static void truncateAll(JdbcTemplate jdbc) {
         jdbc.execute("""
             TRUNCATE audit_logs, branch_memberships, branches, restaurants, tenant_memberships,
-                     user_invitations, refresh_tokens, tenants, users CASCADE
+                     user_invitations, refresh_tokens, password_reset_tokens, tenants, users CASCADE
             """);
     }
 }
