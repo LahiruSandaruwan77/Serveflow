@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lk.serveflow.shared.exception.ServeflowException;
+import lk.serveflow.shared.exception.ValidationFailedException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,7 +46,11 @@ import tools.jackson.databind.exc.UnrecognizedPropertyException;
  * </ul>
  *
  * <p>{@code instance} is the request path, except that a token in a path listed in
- * {@link #SECRET_PATH_PREFIXES} is replaced with {@value #REDACTED_SEGMENT}.
+ * {@link #SECRET_PATH_PREFIXES} (password-reset and invitation links) is replaced with
+ * {@value #REDACTED_SEGMENT}.
+ *
+ * <p>{@link ValidationFailedException} (raised by code, e.g. for query parameters) gets the same
+ * {@code VALIDATION_FAILED} body with {@code errors} as a Bean Validation failure.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -61,13 +66,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
      * the request path; for these the token is replaced with {@value #REDACTED_SEGMENT}, so an error
      * response never repeats it.
      */
-    static final List<String> SECRET_PATH_PREFIXES = List.of("/api/v1/auth/password-reset/");
+    static final List<String> SECRET_PATH_PREFIXES = List.of(
+        "/api/v1/auth/password-reset/",
+        "/api/v1/invitations/");
     static final String REDACTED_SEGMENT = "REDACTED";
 
     @ExceptionHandler(ServeflowException.class)
     ResponseEntity<ProblemDetail> handleServeflow(ServeflowException ex, HttpServletRequest request) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getDetail());
         problem.setProperty("code", ex.getCode());
+        if (ex instanceof ValidationFailedException validation) {
+            problem.setTitle("Validation failed");
+            problem.setProperty("errors", validation.getErrors());
+        }
         problem.setInstance(instanceOf(request));
         return ResponseEntity.status(ex.getStatus()).headers(ex.getHeaders()).body(problem);
     }
@@ -89,22 +100,34 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
      * (no {@code instance}) if the path is not a valid URI.
      */
     static @Nullable URI instanceOf(HttpServletRequest request) {
-        String path = request.getRequestURI();
+        String path = redactedPath(request.getRequestURI());
         if (path == null) {
             return null;
-        }
-        for (String prefix : SECRET_PATH_PREFIXES) {
-            if (path.startsWith(prefix)) {
-                int end = path.indexOf('/', prefix.length());
-                path = prefix + REDACTED_SEGMENT + (end < 0 ? "" : path.substring(end));
-                break;
-            }
         }
         try {
             return URI.create(path);
         } catch (IllegalArgumentException ex) {
             return null;
         }
+    }
+
+    /**
+     * {@code path} with the segment after a {@link #SECRET_PATH_PREFIXES secret prefix} replaced by
+     * {@value #REDACTED_SEGMENT}, e.g. {@code /api/v1/invitations/REDACTED/accept}. Used for every
+     * error body that names the request path, including the 401 from
+     * {@link ProblemDetailsAuthenticationEntryPoint}.
+     */
+    static @Nullable String redactedPath(@Nullable String path) {
+        if (path == null) {
+            return null;
+        }
+        for (String prefix : SECRET_PATH_PREFIXES) {
+            if (path.startsWith(prefix)) {
+                int end = path.indexOf('/', prefix.length());
+                return prefix + REDACTED_SEGMENT + (end < 0 ? "" : path.substring(end));
+            }
+        }
+        return path;
     }
 
     @Override
