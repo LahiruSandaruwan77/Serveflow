@@ -317,7 +317,7 @@ The system runs in current versions of Chrome, Edge, Firefox and Safari (includi
 
 **FR-070 – Active Tenant Selection** — After login, a user with multiple memberships shall be able to choose the tenant to work in and switch tenants without logging in again.
 
-**FR-071 – Password Change** — Users shall be able to change their own password. Users flagged `must_change_password` shall be required to change it at next login.
+**FR-071 – Password Change** — Users shall be able to change their own password. Users flagged `must_change_password` shall be required to change it at next login. Login still succeeds for a flagged user, but every tenant-scoped request returns `PASSWORD_CHANGE_REQUIRED` until the password is changed (Section 5.2). A change ends every other session of the user (ADR-03).
 
 ### 3.2 Tenant and Restaurant Management
 
@@ -351,7 +351,7 @@ The system runs in current versions of Chrome, Edge, Firefox and Safari (includi
 
 **FR-074 – Staff Invitation** — The system shall generate a single-use invitation link (valid 72 hours) for a given email, role and branch set, following the lifecycle in BR-036. The link shall be shown to the inviter to copy and share (e.g. by WhatsApp) and should also be emailed when email delivery is configured. Opening the link lets the invitee set a password or, if the email already has an account, join the tenant after logging in.
 
-**FR-075 – Staff Credential Reset** — An OWNER or MANAGER shall be able to issue a password-reset link for staff they are permitted to manage.
+**FR-075 – Staff Credential Reset** — An OWNER or MANAGER shall be able to issue a password-reset link for staff they are permitted to manage. A link is single-use and valid for 24 hours; issuing a new link revokes the user's earlier unused ones. Only the SHA-256 hash of the link's token is stored. Setting a password with the link ends every session of the user and does not log them in.
 
 ### 3.4 Menu Category, Item and Modifier Management
 
@@ -776,6 +776,8 @@ Interfaces are responsive and give clear feedback for success, validation failur
 | POST | `/auth/refresh` | Rotate refresh token |
 | POST | `/auth/logout` | Revoke session |
 | GET | `/me` | Current user and memberships |
+| POST | `/me/password` | Change own password (FR-071); returns a new session like login |
+| POST | `/auth/password-reset/{token}` | Set a new password with a reset link (FR-075); public |
 | POST | `/invitations/{token}/accept` | Accept invitation |
 | GET/PATCH | `/tenants/{tenantId}` | Tenant settings (PATCH: OWNER) |
 | GET/POST | `/tenants/{tenantId}/restaurants` | List/create restaurants (create: OWNER) |
@@ -810,7 +812,11 @@ Every error response is `application/problem+json` (ADR-13) with `type`, `title`
 | `EMAIL_TAKEN` | 409 | Registration (`POST /auth/register`) with an email that already exists, ignoring case and surrounding spaces. |
 | `INVALID_CREDENTIALS` | 401 | Login (`POST /auth/login`) with an unknown email or a wrong password. Both cases return the same body, so the response does not reveal which emails are registered. |
 | `ACCOUNT_INACTIVE` | 403 | The user is `INACTIVE` (FR-008): login with the correct password, refresh, or any authenticated request such as `GET /me`. |
-| `TOO_MANY_ATTEMPTS` | 429 | Login after 5 failed attempts for the same email within 15 minutes; refused for 15 minutes, even with the correct password (NFR-029). The `Retry-After` header gives the remaining seconds. |
+| `TOO_MANY_ATTEMPTS` | 429 | Login after 5 failed attempts for the same email within 15 minutes; refused for 15 minutes, even with the correct password (NFR-029). Password change (`POST /me/password`) after 5 wrong current passwords for the same user within 15 minutes, likewise. The two are counted separately: wrong current passwords never lock login, and failed logins never block a password change. The `Retry-After` header gives the remaining seconds. |
+| `CURRENT_PASSWORD_INCORRECT` | 422 | Password change (`POST /me/password`) with a wrong `currentPassword` (FR-071). Counts toward that user's password-change limit (`TOO_MANY_ATTEMPTS`). |
+| `PASSWORD_UNCHANGED` | 422 | Password change (`POST /me/password`) where `newPassword` equals the current password (FR-071). |
+| `PASSWORD_CHANGE_REQUIRED` | 403 | Any `/tenants/{tenantId}/...` request by a user flagged `must_change_password` (FR-071). Checked after `TENANT_NOT_FOUND` and `ACCOUNT_INACTIVE`, before `MEMBERSHIP_INACTIVE` and `TENANT_SUSPENDED`. Login, refresh, logout, `GET /me` and `POST /me/password` still work. |
+| `RESET_LINK_INVALID` | 410 | Password reset (`POST /auth/password-reset/{token}`) with a malformed, unknown, expired, already used or revoked link, or for a user who is no longer `ACTIVE` (FR-075). Same body in every case. A body that fails validation is `VALIDATION_FAILED` instead and does not use up the link. |
 | `INVALID_REFRESH_TOKEN` | 401 | Refresh (`POST /auth/refresh`) with a missing, unknown, expired or already-used `sf_refresh` cookie. Reusing a rotated token also revokes every token in its family (FR-069). The response clears the cookie; the client must log in again. |
 | `UNAUTHORIZED` | 401 | A protected endpoint was called without a valid access token: missing, expired, tampered, wrong issuer or not a bearer token. Same body in every case; the response also has `WWW-Authenticate: Bearer`. The client should refresh once, then send the user to login. |
 | `TENANT_NOT_FOUND` | 404 | Any `/tenants/{tenantId}/...` request where the tenant id is malformed, does not exist, or the caller has no membership in it (FR-005, FR-007). Same body in every case, so a tenant's existence is never revealed. A SUPER_ADMIN without a membership gets this too (2.4.1). |
@@ -1084,7 +1090,7 @@ When an SMTP or email API provider is configured, the system should email invita
 
 ### 8.1 Entity-Relationship Diagram
 
-The diagram source is `docs/erd/erd.mmd`; the implemented DDL is `backend/src/main/resources/db/migration/V1__init_schema.sql`.
+The diagram source is `docs/erd/erd.mmd`; the implemented DDL is `backend/src/main/resources/db/migration/V1__init_schema.sql` and the later migrations in the same folder.
 
 ```mermaid
 erDiagram
@@ -1093,6 +1099,7 @@ erDiagram
     TENANTS ||--o{ USER_INVITATIONS : issues
     USERS ||--o{ TENANT_MEMBERSHIPS : joins
     USERS ||--o{ REFRESH_TOKENS : holds
+    USERS ||--o{ PASSWORD_RESET_TOKENS : "resets with"
     TENANT_MEMBERSHIPS ||--o{ BRANCH_MEMBERSHIPS : "restricted to"
     BRANCHES ||--o{ BRANCH_MEMBERSHIPS : assigns
     RESTAURANTS ||--o{ BRANCHES : operates
@@ -1154,6 +1161,16 @@ erDiagram
         timestamptz expires_at
         timestamptz revoked_at
         varchar user_agent
+        timestamptz created_at
+    }
+    PASSWORD_RESET_TOKENS {
+        uuid id PK
+        uuid user_id FK
+        varchar token_hash UK
+        uuid created_by FK "issuing OWNER or MANAGER"
+        timestamptz expires_at "24 hours after issue"
+        timestamptz used_at "single use"
+        timestamptz revoked_at "by a newer link"
         timestamptz created_at
     }
     TENANT_MEMBERSHIPS {
@@ -1400,6 +1417,7 @@ erDiagram
 | tenants | SaaS customer accounts with currency and default timezone |
 | users | Login identities; `platform_role` marks SUPER_ADMIN |
 | refresh_tokens | Hashed, rotating refresh tokens |
+| password_reset_tokens | Hashed, single-use password-reset links (FR-075); per user, no `tenant_id` |
 | tenant_memberships | User's role in a tenant; `all_branches` flag |
 | branch_memberships | Branch restrictions for a membership |
 | user_invitations | Pending staff invitations (hashed token) |
@@ -1484,6 +1502,7 @@ erDiagram
 | tenant_memberships | `(user_id)` | Login and tenant switching |
 | audit_logs | `(tenant_id, created_at DESC)` | Audit viewer |
 | refresh_tokens | `(user_id)`, `(family_id)` | Revocation |
+| password_reset_tokens | `(user_id)` | Revoking a user's earlier links |
 
 Physical types, defaults and full DDL are defined in the Flyway migrations. `docs/database/schema-constraint-checks.sql` exercises the main isolation and business constraints with psql.
 
