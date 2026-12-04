@@ -1,11 +1,11 @@
 package lk.serveflow.shared.config;
 
-import java.util.Arrays;
 import java.util.List;
 
 import lk.serveflow.shared.web.ProblemDetailsAuthenticationEntryPoint;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -32,8 +32,15 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  * read from the database. Missing or invalid tokens get a 401 {@code UNAUTHORIZED} problem detail
  * from {@link ProblemDetailsAuthenticationEntryPoint}.
  *
- * <p>Public paths ignore any {@code Authorization} header, so a stale access token sent to
- * {@code /auth/login} or {@code /auth/refresh} cannot block logging in or refreshing.
+ * <p><b>Public paths.</b> Two kinds of path need no token:
+ * <ul>
+ *   <li>{@link #PUBLIC_PATHS} ignore any {@code Authorization} header, so a stale access token sent
+ *       to {@code /auth/login}, {@code /auth/refresh} or an invitation preview cannot block it.</li>
+ *   <li>{@link #TOKEN_OPTIONAL_PATHS} (accepting an invitation, FR-074) work without a token, but
+ *       <em>read</em> one when it is sent: no header means an anonymous caller, a valid token
+ *       identifies the user, and an invalid or expired token gets the usual 401
+ *       {@code UNAUTHORIZED}, as on any protected endpoint.</li>
+ * </ul>
  *
  * <p><b>CSRF is disabled on purpose.</b> The API is stateless and authenticates with a bearer token
  * that a browser never attaches on its own. The only cookie is the refresh token, which is
@@ -51,16 +58,22 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 public class SecurityConfig {
 
-    private static final String[] PUBLIC_PATHS = {
-        "/actuator/health/**",
-        "/api/v1/auth/**",
-        "/api/v1/public/**",
-        "/api/v1/invitations/*/accept",
-        "/ws/**",                 // STOMP CONNECT frames are authenticated by a channel interceptor
-        "/v3/api-docs/**",
-        "/swagger-ui/**",
-        "/swagger-ui.html"
-    };
+    private static final PathPatternRequestMatcher.Builder PATHS = PathPatternRequestMatcher.withDefaults();
+
+    /** Open to everyone; the {@code Authorization} header is ignored. */
+    static final RequestMatcher PUBLIC_PATHS = new OrRequestMatcher(
+        PATHS.matcher("/actuator/health/**"),
+        PATHS.matcher("/api/v1/auth/**"),
+        PATHS.matcher("/api/v1/public/**"),
+        PATHS.matcher(HttpMethod.GET, "/api/v1/invitations/*"),   // invitation preview (FR-074)
+        PATHS.matcher("/ws/**"),   // STOMP CONNECT frames are authenticated by a channel interceptor
+        PATHS.matcher("/v3/api-docs/**"),
+        PATHS.matcher("/swagger-ui/**"),
+        PATHS.matcher("/swagger-ui.html"));
+
+    /** Open to everyone, but a bearer token is read (and must be valid) when one is sent. */
+    static final RequestMatcher TOKEN_OPTIONAL_PATHS = new OrRequestMatcher(
+        PATHS.matcher(HttpMethod.POST, "/api/v1/invitations/*/accept"));   // FR-074: new or existing account
 
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
@@ -79,19 +92,18 @@ public class SecurityConfig {
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(noAuthoritiesConverter())))
             .exceptionHandling(ex -> ex.authenticationEntryPoint(entryPoint))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(PUBLIC_PATHS).permitAll()
+                .requestMatchers(PUBLIC_PATHS, TOKEN_OPTIONAL_PATHS).permitAll()
                 .anyRequest().authenticated());
         return http.build();
     }
 
-    /** Reads the bearer token from the {@code Authorization} header only, and not on public paths. */
+    /**
+     * Reads the bearer token from the {@code Authorization} header only, and not on
+     * {@link #PUBLIC_PATHS}. {@link #TOKEN_OPTIONAL_PATHS} are not excluded, so their token is read.
+     */
     static BearerTokenResolver bearerTokenResolver() {
         DefaultBearerTokenResolver header = new DefaultBearerTokenResolver();
-        List<RequestMatcher> matchers = Arrays.stream(PUBLIC_PATHS)
-            .map(path -> (RequestMatcher) PathPatternRequestMatcher.withDefaults().matcher(path))
-            .toList();
-        RequestMatcher publicPaths = new OrRequestMatcher(matchers);
-        return request -> publicPaths.matches(request) ? null : header.resolve(request);
+        return request -> PUBLIC_PATHS.matches(request) ? null : header.resolve(request);
     }
 
     /** ADR-03: no roles in the token; authorities come from the database per request. */
