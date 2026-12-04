@@ -56,3 +56,4 @@ serveflow:
     access-token-ttl: 15m        # NFR-006
     refresh-token-ttl: 14d       # NFR-006
     cookie-secure: ${AUTH_COOKIE_SECURE:true}
+    password-reset-ttl: 24h      # FR-075, decision D5

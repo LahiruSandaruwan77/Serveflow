@@ -25,17 +25,20 @@ public record ServeflowProperties(Cors cors, @DefaultValue Auth auth) {
      * @param refreshTokenTtl refresh-token lifetime (NFR-006: 14 days)
      * @param cookieSecure    whether the refresh cookie carries {@code Secure}; only {@code false}
      *                        for local HTTP development
+     * @param passwordResetTtl password-reset link lifetime (FR-075, decision D5: 24 hours)
      */
     public record Auth(
             String jwtSecret,
             @DefaultValue("15m") Duration accessTokenTtl,
             @DefaultValue("14d") Duration refreshTokenTtl,
-            @DefaultValue("true") boolean cookieSecure) {
+            @DefaultValue("true") boolean cookieSecure,
+            @DefaultValue("24h") Duration passwordResetTtl) {
 
         @Override
         public String toString() {
             return "Auth[jwtSecret=[REDACTED], accessTokenTtl=" + accessTokenTtl
-                + ", refreshTokenTtl=" + refreshTokenTtl + ", cookieSecure=" + cookieSecure + "]";
+                + ", refreshTokenTtl=" + refreshTokenTtl + ", cookieSecure=" + cookieSecure
+                + ", passwordResetTtl=" + passwordResetTtl + "]";
         }
     }
 }

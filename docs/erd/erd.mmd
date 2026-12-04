@@ -4,6 +4,7 @@ erDiagram
     TENANTS ||--o{ USER_INVITATIONS : issues
     USERS ||--o{ TENANT_MEMBERSHIPS : joins
     USERS ||--o{ REFRESH_TOKENS : holds
+    USERS ||--o{ PASSWORD_RESET_TOKENS : "resets with"
     TENANT_MEMBERSHIPS ||--o{ BRANCH_MEMBERSHIPS : "restricted to"
     BRANCHES ||--o{ BRANCH_MEMBERSHIPS : assigns
     RESTAURANTS ||--o{ BRANCHES : operates
@@ -65,6 +66,16 @@ erDiagram
         timestamptz expires_at
         timestamptz revoked_at
         varchar user_agent
+        timestamptz created_at
+    }
+    PASSWORD_RESET_TOKENS {
+        uuid id PK
+        uuid user_id FK
+        varchar token_hash UK
+        uuid created_by FK "issuing OWNER or MANAGER"
+        timestamptz expires_at "24 hours after issue"
+        timestamptz used_at "single use"
+        timestamptz revoked_at "by a newer link"
         timestamptz created_at
     }
     TENANT_MEMBERSHIPS {

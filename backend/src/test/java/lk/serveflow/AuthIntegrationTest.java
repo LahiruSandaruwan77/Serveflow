@@ -50,6 +50,8 @@ public abstract class AuthIntegrationTest {
     public static final String REFRESH = "/api/v1/auth/refresh";
     public static final String LOGOUT = "/api/v1/auth/logout";
     public static final String ME = "/api/v1/me";
+    public static final String ME_PASSWORD = "/api/v1/me/password";
+    public static final String PASSWORD_RESET = "/api/v1/auth/password-reset/{token}";
 
     protected static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Pattern REFRESH_COOKIE = Pattern.compile("(?:^|;\\s*)" + COOKIE + "=([^;]*)");
@@ -126,6 +128,23 @@ public abstract class AuthIntegrationTest {
         jdbc.update("update users set status = ? where id = ?", status, userId);
     }
 
+    /** Nothing in the application sets the flag yet (FR-071), so tests set it directly. */
+    protected void setMustChangePassword(UUID userId, boolean mustChange) {
+        jdbc.update("update users set must_change_password = ? where id = ?", mustChange, userId);
+    }
+
+    protected boolean mustChangePassword(UUID userId) {
+        return jdbc.queryForObject("select must_change_password from users where id = ?", Boolean.class, userId);
+    }
+
+    protected String storedPasswordHash(UUID userId) {
+        return jdbc.queryForObject("select password_hash from users where id = ?", String.class, userId);
+    }
+
+    protected boolean passwordMatches(String rawPassword, String hash) {
+        return passwordEncoder.matches(rawPassword, hash);
+    }
+
     // -------------------------------------------------------------- requests
 
     protected ResultActions loginRequest(String email, String password) throws Exception {
@@ -157,6 +176,31 @@ public abstract class AuthIntegrationTest {
             request.cookie(new Cookie(COOKIE, refreshToken));
         }
         return mvc.perform(request);
+    }
+
+    /** {@code POST /me/password}; {@code accessToken} may be {@code null} to send none. */
+    protected ResultActions changePassword(String accessToken, String currentPassword, String newPassword)
+            throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("currentPassword", currentPassword);
+        body.put("newPassword", newPassword);
+        var request = post(ME_PASSWORD)
+            .contentType(MediaType.APPLICATION_JSON)
+            .header(HttpHeaders.USER_AGENT, "JUnit")
+            .content(JSON.writeValueAsString(body));
+        if (accessToken != null) {
+            request.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken);
+        }
+        return mvc.perform(request);
+    }
+
+    /** {@code POST /auth/password-reset/{token}} without an access token. */
+    protected ResultActions resetPassword(String token, String newPassword) throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("newPassword", newPassword);
+        return mvc.perform(post(PASSWORD_RESET, token)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(JSON.writeValueAsString(body)));
     }
 
     protected ResultActions me(String accessToken) throws Exception {

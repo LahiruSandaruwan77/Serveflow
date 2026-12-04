@@ -22,4 +22,16 @@ class TooManyAttemptsExceptionTest {
         assertThat(new TooManyAttemptsException(Duration.ofSeconds(42)).getHeaders().getFirst(HttpHeaders.RETRY_AFTER))
             .isEqualTo("42");
     }
+
+    @Test
+    void passwordChangeHasItsOwnDetailAndTheSameCodeAndHeader() {
+        TooManyAttemptsException login = new TooManyAttemptsException(Duration.ofSeconds(42));
+        TooManyAttemptsException change = TooManyAttemptsException.forPasswordChange(Duration.ofSeconds(42));
+
+        assertThat(login.getDetail()).contains("login");
+        assertThat(change.getDetail()).doesNotContain("login").contains("current password");
+        assertThat(change.getCode()).isEqualTo(TooManyAttemptsException.CODE);
+        assertThat(change.getStatus()).isEqualTo(login.getStatus());
+        assertThat(change.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("42");
+    }
 }
