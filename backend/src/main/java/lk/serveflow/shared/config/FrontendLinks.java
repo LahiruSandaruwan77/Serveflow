@@ -6,7 +6,8 @@ import java.util.Objects;
 import org.springframework.stereotype.Component;
 
 /**
- * Builds links into the frontend that are handed to people, e.g. by WhatsApp or email (FR-074).
+ * Builds links into the frontend that are handed to people, e.g. by WhatsApp or email (FR-074,
+ * FR-075).
  * The base is {@code serveflow.frontend-base-url} ({@code FRONTEND_BASE_URL}) without trailing
  * slashes.
  *
@@ -27,6 +28,15 @@ public class FrontendLinks {
     public String invitation(String rawToken) {
         Objects.requireNonNull(rawToken, "rawToken");
         return base + "/invitations/" + rawToken;
+    }
+
+    /**
+     * {@code {base}/reset-password/{token}}: the page where a staff member sets a new password with a
+     * reset link (FR-075). The page posts the token to {@code POST /api/v1/auth/password-reset/{token}}.
+     */
+    public String passwordReset(String rawToken) {
+        Objects.requireNonNull(rawToken, "rawToken");
+        return base + "/reset-password/" + rawToken;
     }
 
     static String validBase(String configured) {
