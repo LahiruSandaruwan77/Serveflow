@@ -1,6 +1,9 @@
 package lk.serveflow.identity.internal.service;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import lk.serveflow.identity.api.EmailTakenException;
@@ -51,6 +54,15 @@ class UserAccountsService implements UserAccounts {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<UserSummary> findUsers(Collection<UUID> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return users.findAllByIdIn(Set.copyOf(ids)).stream().map(UserAccountsService::toSummary).toList();
+    }
+
+    @Override
     public UserSummary createUser(NewUser newUser) {
         User user = new User(newUser.email(), passwordEncoder.encode(newUser.rawPassword()), newUser.fullName());
         user.setPhone(newUser.phone());
@@ -70,6 +82,6 @@ class UserAccountsService implements UserAccounts {
         return new UserSummary(user.getId(), user.getEmail(), user.getFullName(),
             UserAccountStatus.valueOf(user.getStatus().name()),
             UserPlatformRole.valueOf(user.getPlatformRole().name()),
-            user.isMustChangePassword());
+            user.isMustChangePassword(), user.getPhone(), user.getLastLoginAt());
     }
 }

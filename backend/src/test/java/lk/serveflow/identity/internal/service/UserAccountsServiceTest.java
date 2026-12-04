@@ -3,6 +3,9 @@ package lk.serveflow.identity.internal.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -70,6 +73,30 @@ class UserAccountsServiceTest {
         });
         assertThat(userAccounts.findByEmail("someone@example.lk")).isEmpty();
         assertThat(userAccounts.findByEmail(null)).isEmpty();
+    }
+
+    @Test
+    void findUsersLoadsSeveralUsersAtOnceWithPhoneAndLastLogin() {
+        UUID active = UUID.randomUUID();
+        UUID inactive = UUID.randomUUID();
+        Instant lastLogin = Instant.parse("2026-11-22T08:15:00Z");
+        jdbc.update("""
+            insert into users (id, email, password_hash, full_name, phone, last_login_at)
+            values (?, 'kamal@example.lk', 'x', 'Kamal Silva', '+94771234567', ?)""", active, Timestamp.from(lastLogin));
+        jdbc.update("insert into users (id, email, password_hash, full_name, status) values (?, 'sunil@example.lk', 'x', 'Sunil', 'INACTIVE')",
+            inactive);
+
+        List<UserSummary> found = userAccounts.findUsers(List.of(active, inactive, UUID.randomUUID(), active));
+
+        assertThat(found).extracting(UserSummary::id).containsExactlyInAnyOrder(active, inactive);
+        UserSummary kamal = found.stream().filter(u -> u.id().equals(active)).findFirst().orElseThrow();
+        assertThat(kamal.phone()).isEqualTo("+94771234567");
+        assertThat(kamal.lastLoginAt()).isEqualTo(lastLogin);
+        UserSummary sunil = found.stream().filter(u -> u.id().equals(inactive)).findFirst().orElseThrow();
+        assertThat(sunil.isActive()).isFalse();
+        assertThat(sunil.phone()).isNull();
+        assertThat(sunil.lastLoginAt()).isNull();
+        assertThat(userAccounts.findUsers(List.of())).isEmpty();
     }
 
     /**
