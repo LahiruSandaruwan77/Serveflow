@@ -57,3 +57,8 @@ serveflow:
     refresh-token-ttl: 14d       # NFR-006
     cookie-secure: ${AUTH_COOKIE_SECURE:true}
     password-reset-ttl: 24h      # FR-075, decision D5
+  # Base URL of the frontend, used to build invitation links (FR-074), e.g. https://app.serveflow.lk.
+  # No default: startup fails without it. The dev profile supplies http://localhost:3000.
+  frontend-base-url: ${FRONTEND_BASE_URL:}
+  invitations:
+    ttl: 72h                     # FR-074

@@ -9,11 +9,19 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /**
  * Application settings under the {@code serveflow.*} prefix.
  *
- * @param cors allowed browser origins for the frontend (NFR-030)
- * @param auth token and cookie settings (ADR-03, NFR-006)
+ * @param cors            allowed browser origins for the frontend (NFR-030)
+ * @param auth            token and cookie settings (ADR-03, NFR-006)
+ * @param frontendBaseUrl base URL of the frontend, e.g. {@code https://app.serveflow.lk}, from
+ *                        {@code FRONTEND_BASE_URL}; links sent to people are built from it by
+ *                        {@link FrontendLinks}, which refuses to start without a valid value
+ * @param invitations     staff invitation settings (FR-074)
  */
 @ConfigurationProperties(prefix = "serveflow")
-public record ServeflowProperties(Cors cors, @DefaultValue Auth auth) {
+public record ServeflowProperties(
+        Cors cors,
+        @DefaultValue Auth auth,
+        String frontendBaseUrl,
+        @DefaultValue Invitations invitations) {
 
     public record Cors(List<String> allowedOrigins) {
     }
@@ -40,5 +48,9 @@ public record ServeflowProperties(Cors cors, @DefaultValue Auth auth) {
                 + ", refreshTokenTtl=" + refreshTokenTtl + ", cookieSecure=" + cookieSecure
                 + ", passwordResetTtl=" + passwordResetTtl + "]";
         }
+    }
+
+    /** @param ttl how long an invitation link stays usable (FR-074: 72 hours) */
+    public record Invitations(@DefaultValue("72h") Duration ttl) {
     }
 }
