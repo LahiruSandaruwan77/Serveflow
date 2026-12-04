@@ -13,11 +13,16 @@ import lk.serveflow.tenancy.api.BranchForbiddenException;
 import lk.serveflow.tenancy.api.TenantAccess;
 import lk.serveflow.tenancy.api.TenantContext;
 import lk.serveflow.tenancy.api.TenantRole;
+import lk.serveflow.tenancy.internal.exception.CannotModifySelfException;
+import lk.serveflow.tenancy.internal.exception.MemberOutOfScopeException;
 import lk.serveflow.tenancy.internal.exception.RoleNotAllowedException;
 import lk.serveflow.tenancy.internal.model.MembershipRole;
 import org.junit.jupiter.api.Test;
 
-/** Who may grant which role and branches (SRS 2.5, BR-004, FR-016, FR-017, issue #31). */
+/**
+ * Who may grant which role and branches, and manage which member (SRS 2.5, BR-004, FR-016–FR-018,
+ * issues #31 and #32).
+ */
 class StaffPolicyTest {
 
     private static final UUID TENANT = UUID.randomUUID();
@@ -79,6 +84,43 @@ class StaffPolicyTest {
         policy.checkBranches(manager, false, List.of(A1, A2));
         assertThat(policy.canManage(manager, MembershipRole.CASHIER, true, List.of())).isTrue();
         assertThat(policy.canManage(manager, MembershipRole.MANAGER, true, List.of())).isFalse();
+    }
+
+    @Test
+    void ownerManagesEveryMember_FR018() {
+        TenantContext owner = context(TenantRole.OWNER, true);
+        for (MembershipRole role : MembershipRole.values()) {
+            assertThatCode(() -> policy.checkCanManageMember(owner, role, false, List.of(A2)))
+                .doesNotThrowAnyException();
+            assertThatCode(() -> policy.checkCanManageMember(owner, role, true, List.of()))
+                .doesNotThrowAnyException();
+        }
+    }
+
+    @Test
+    void managerManagesOnlyStaffWithinTheirBranches_SRS25() {
+        TenantContext manager = context(TenantRole.MANAGER, false, A1);
+        policy.checkCanManageMember(manager, MembershipRole.CASHIER, false, List.of(A1));
+        policy.checkCanManageMember(manager, MembershipRole.KITCHEN_STAFF, false, List.of(A1));
+        for (var outOfScope : List.<Runnable>of(
+                () -> policy.checkCanManageMember(manager, MembershipRole.CASHIER, false, List.of(A2)),
+                () -> policy.checkCanManageMember(manager, MembershipRole.CASHIER, false, List.of(A1, A2)),
+                () -> policy.checkCanManageMember(manager, MembershipRole.CASHIER, true, List.of()),
+                () -> policy.checkCanManageMember(manager, MembershipRole.MANAGER, false, List.of(A1)),
+                () -> policy.checkCanManageMember(manager, MembershipRole.OWNER, true, List.of()))) {
+            assertThatThrownBy(outOfScope::run).isInstanceOf(MemberOutOfScopeException.class)
+                .satisfies(ex -> assertThat(((MemberOutOfScopeException) ex).getStatus().value()).isEqualTo(403));
+        }
+        // An all-branches cashier counts only for a manager who has all branches.
+        policy.checkCanManageMember(context(TenantRole.MANAGER, true), MembershipRole.CASHIER, true, List.of());
+    }
+
+    @Test
+    void nobodyManagesThemselves_FR018() {
+        UUID me = UUID.randomUUID();
+        assertThatThrownBy(() -> policy.checkNotSelf(me, me)).isInstanceOf(CannotModifySelfException.class)
+            .satisfies(ex -> assertThat(((CannotModifySelfException) ex).getCode()).isEqualTo("CANNOT_MODIFY_SELF"));
+        assertThatCode(() -> policy.checkNotSelf(me, UUID.randomUUID())).doesNotThrowAnyException();
     }
 
     @Test
