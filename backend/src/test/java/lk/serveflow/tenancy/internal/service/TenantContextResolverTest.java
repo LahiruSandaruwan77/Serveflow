@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import lk.serveflow.identity.api.AccountInactiveException;
+import lk.serveflow.identity.api.PasswordChangeRequiredException;
 import lk.serveflow.identity.api.UserAccountStatus;
 import lk.serveflow.identity.api.UserAccounts;
 import lk.serveflow.identity.api.UserPlatformRole;
@@ -32,7 +33,7 @@ import lk.serveflow.tenancy.internal.repository.MembershipAccess;
 import lk.serveflow.tenancy.internal.repository.TenantMembershipRepository;
 import org.junit.jupiter.api.Test;
 
-/** Order of the tenant-context checks and the queries they need (ADR-02, FR-005, FR-008, BR-031). */
+/** Order of the tenant-context checks and the queries they need (ADR-02, FR-005, FR-008, FR-071, BR-031). */
 class TenantContextResolverTest {
 
     private static final UUID TENANT = UUID.randomUUID();
@@ -51,8 +52,12 @@ class TenantContextResolverTest {
     }
 
     private void user(UserAccountStatus status) {
-        when(userAccounts.findUser(USER)).thenReturn(Optional.of(
-            new UserSummary(USER, "nimal@example.lk", "Nimal Perera", status, UserPlatformRole.NONE, false)));
+        user(status, false);
+    }
+
+    private void user(UserAccountStatus status, boolean mustChangePassword) {
+        when(userAccounts.findUser(USER)).thenReturn(Optional.of(new UserSummary(
+            USER, "nimal@example.lk", "Nimal Perera", status, UserPlatformRole.NONE, mustChangePassword)));
     }
 
     @Test
@@ -93,6 +98,41 @@ class TenantContextResolverTest {
         user(UserAccountStatus.INACTIVE);
 
         assertThatThrownBy(() -> resolver.resolve(TENANT, USER)).isInstanceOf(AccountInactiveException.class);
+    }
+
+    @Test
+    void inactiveUserComesBeforeAForcedPasswordChange() {
+        membership(MembershipRole.MANAGER, true, MembershipStatus.ACTIVE, TenantStatus.ACTIVE);
+        user(UserAccountStatus.INACTIVE, true);
+
+        assertThatThrownBy(() -> resolver.resolve(TENANT, USER)).isInstanceOf(AccountInactiveException.class);
+    }
+
+    @Test
+    void forcedPasswordChangeIs403_FR071() {
+        membership(MembershipRole.OWNER, true, MembershipStatus.ACTIVE, TenantStatus.ACTIVE);
+        user(UserAccountStatus.ACTIVE, true);
+
+        assertThatThrownBy(() -> resolver.resolve(TENANT, USER))
+            .isInstanceOf(PasswordChangeRequiredException.class)
+            .extracting("code").isEqualTo("PASSWORD_CHANGE_REQUIRED");
+        verify(branchMemberships, never()).findBranchIds(any(), any());
+    }
+
+    @Test
+    void forcedPasswordChangeComesBeforeInactiveMembershipAndSuspension() {
+        membership(MembershipRole.MANAGER, false, MembershipStatus.INACTIVE, TenantStatus.SUSPENDED);
+        user(UserAccountStatus.ACTIVE, true);
+
+        assertThatThrownBy(() -> resolver.resolve(TENANT, USER)).isInstanceOf(PasswordChangeRequiredException.class);
+    }
+
+    @Test
+    void noMembershipIs404EvenWithAForcedPasswordChange() {
+        when(memberships.findAccess(TENANT, USER)).thenReturn(Optional.empty());
+        user(UserAccountStatus.ACTIVE, true);
+
+        assertThatThrownBy(() -> resolver.resolve(TENANT, USER)).isInstanceOf(TenantNotFoundException.class);
     }
 
     @Test
