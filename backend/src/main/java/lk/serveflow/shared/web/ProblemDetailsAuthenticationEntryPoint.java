@@ -34,7 +34,8 @@ public class ProblemDetailsAuthenticationEntryPoint implements AuthenticationEnt
         problem.put("title", HttpStatus.UNAUTHORIZED.getReasonPhrase());
         problem.put("status", HttpStatus.UNAUTHORIZED.value());
         problem.put("detail", "Authentication is required. Log in or refresh the access token.");
-        problem.put("instance", request.getRequestURI());
+        // A token in the path (invitation accept with a bad access token) is never echoed back.
+        problem.put("instance", GlobalExceptionHandler.redactedPath(request.getRequestURI()));
         problem.put("code", CODE);
 
         response.setStatus(HttpStatus.UNAUTHORIZED.value());

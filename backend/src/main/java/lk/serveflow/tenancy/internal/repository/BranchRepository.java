@@ -30,6 +30,12 @@ public interface BranchRepository extends Repository<Branch, UUID> {
 
     List<Branch> findAllByTenantIdAndRestaurantId(UUID tenantId, UUID restaurantId);
 
+    /**
+     * How many of {@code ids} are branches of the tenant with this status. Ids of other tenants'
+     * branches are not counted. Used to check branch ids from a request body (e.g. invitations).
+     */
+    long countByTenantIdAndIdInAndStatus(UUID tenantId, Collection<UUID> ids, BranchStatus status);
+
     /** How many of the restaurant's branches have this status; used before deactivating a restaurant. */
     long countByTenantIdAndRestaurantIdAndStatus(UUID tenantId, UUID restaurantId, BranchStatus status);
 

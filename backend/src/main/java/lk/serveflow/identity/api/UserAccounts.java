@@ -15,6 +15,9 @@ public interface UserAccounts {
     /** The user with this id, whatever its status. */
     Optional<UserSummary> findUser(UUID id);
 
+    /** The user with this email, ignoring case and surrounding whitespace, whatever its status. */
+    Optional<UserSummary> findByEmail(String email);
+
     /**
      * Creates an active user. The password is hashed with the configured {@code PasswordEncoder}
      * (NFR-002); the caller must already have validated it (8+ characters, at most 72 UTF-8 bytes).

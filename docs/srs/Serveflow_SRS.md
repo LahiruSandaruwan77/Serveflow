@@ -146,8 +146,8 @@ The backend is a **modular monolith**: one deployable application, split into mo
 
 | Module | Responsibility |
 |---|---|
-| `identity` | Users, login, tokens, password management, invitations |
-| `tenancy` | Tenants, restaurants, branches, memberships, tenant context |
+| `identity` | Users, login, tokens, password management |
+| `tenancy` | Tenants, restaurants, branches, memberships, staff invitations, tenant context |
 | `platform` | SUPER_ADMIN tenant administration |
 | `menu` | Categories, items, modifiers, branch overrides, public menu |
 | `tables` | Dining tables, QR tokens, QR resolution |
@@ -159,6 +159,8 @@ The backend is a **modular monolith**: one deployable application, split into mo
 | `notification` | WebSocket event publication |
 
 Modules communicate through public service interfaces and domain events, not by reaching into each other's repositories. Spring Modulith may be used to verify these boundaries in tests.
+
+Staff invitations (FR-074) live in `tenancy`, not `identity`: accepting one creates a membership, and `tenancy` already depends on `identity`'s public API, while `identity` must not depend on `tenancy`. They reach users only through `identity.api.UserAccounts`.
 
 ### 2.3 Architecture Decisions
 
@@ -350,6 +352,8 @@ The system runs in current versions of Chrome, Edge, Firefox and Safari (includi
 **FR-019 – Membership Management** — The system shall support a user holding memberships in multiple tenants with different roles.
 
 **FR-074 – Staff Invitation** — The system shall generate a single-use invitation link (valid 72 hours) for a given email, role and branch set, following the lifecycle in BR-036. The link shall be shown to the inviter to copy and share (e.g. by WhatsApp) and should also be emailed when email delivery is configured. Opening the link lets the invitee set a password or, if the email already has an account, join the tenant after logging in.
+
+*Implementation notes (issue #31).* Who may invite which role into which branches follows Section 2.5 (a MANAGER may grant all branches only if their own membership has them). The link (`inviteUrl`) appears only in the issue and resend responses; the token is stored hashed, so to get a new link the inviter resends. `POST /invitations/{token}/accept` works with or without an access token: without one, it creates the account from the body (`fullName`, `password`, optional `phone`), and is refused with `ACCOUNT_EXISTS_LOGIN_REQUIRED` if the email already has an account; with one, the logged-in user, whose email must match the invitation's, joins, and the body is ignored. A user whose membership in the tenant is `INACTIVE` is reactivated with the invited role and branches (decision D9). Accepting never logs anyone in. Links are built from `FRONTEND_BASE_URL`; until email delivery is configured (D8), the system only logs that an invitation was issued, never the link.
 
 **FR-075 – Staff Credential Reset** — An OWNER or MANAGER shall be able to issue a password-reset link for staff they are permitted to manage. A link is single-use and valid for 24 hours; issuing a new link revokes the user's earlier unused ones. Only the SHA-256 hash of the link's token is stored. Setting a password with the link ends every session of the user and does not log them in.
 
@@ -763,7 +767,7 @@ Interfaces are responsive and give clear feedback for success, validation failur
 - Public endpoints under `/api/v1/public/...`; platform endpoints under `/api/v1/platform/...`.
 - Standard HTTP methods and status codes: 200, 201, 204, 400 (validation), 401, 403, 404, 409 (conflict, invalid transition, stale version), 422 (business rule), 429 (rate limit).
 - Errors as RFC 9457 Problem Details with a stable `code` and per-field validation errors.
-- List endpoints are paginated (`page`, `size`, `sort`) and return total counts.
+- List endpoints are paginated (`page`, `size`, `sort`) and return total counts. `page` is 0-based (default 0); `size` is 1–100 (default 20); `sort` is one field from the endpoint's documented list, optionally followed by `,asc` or `,desc` (e.g. `sort=email,asc`), with an endpoint-specific default. Ties are ordered by id, so paging is stable. Any other value is `VALIDATION_FAILED` naming the parameter. The response is `{ "items": [...], "page": 0, "size": 20, "totalElements": 42, "totalPages": 3 }`.
 - `Idempotency-Key` header on order creation and payment recording.
 - All endpoints are documented in OpenAPI.
 
@@ -778,13 +782,16 @@ Interfaces are responsive and give clear feedback for success, validation failur
 | GET | `/me` | Current user and memberships |
 | POST | `/me/password` | Change own password (FR-071); returns a new session like login |
 | POST | `/auth/password-reset/{token}` | Set a new password with a reset link (FR-075); public |
-| POST | `/invitations/{token}/accept` | Accept invitation |
+| GET | `/invitations/{token}` | Invitation preview: tenant name, email, role, whether the email has an account (FR-074); public |
+| POST | `/invitations/{token}/accept` | Accept invitation; public, reads an access token when one is sent (FR-074) |
 | GET/PATCH | `/tenants/{tenantId}` | Tenant settings (PATCH: OWNER) |
 | GET/POST | `/tenants/{tenantId}/restaurants` | List/create restaurants (create: OWNER) |
 | GET/PATCH | `/tenants/{tenantId}/restaurants/{rid}` | Restaurant detail/edit, deactivate with `status` (edit: OWNER) |
 | GET/POST | `/tenants/{tenantId}/branches` | List/create branches (create: OWNER) |
 | GET/PATCH | `/tenants/{tenantId}/branches/{bid}` | Branch detail/edit; MANAGER of the branch edits only tax, service charge and QR settings (2.5) |
-| CRUD | `/tenants/{tenantId}/members`, `/invitations` | Staff |
+| CRUD | `/tenants/{tenantId}/members` | Staff |
+| GET/POST | `/tenants/{tenantId}/invitations?status=&page=&size=&sort=` | List (sort: `createdAt`, `email`, `expiresAt`; default `createdAt,desc`) and issue staff invitations (FR-074); OWNER, MANAGER within 2.5 |
+| POST | `/tenants/{tenantId}/invitations/{iid}/resend`, `/revoke` | Replace the link, or revoke (BR-036) |
 | CRUD | `/tenants/{tenantId}/restaurants/{rid}/categories`, `/items`, `/modifier-groups` | Menu |
 | PUT | `/tenants/{tenantId}/branches/{bid}/menu-items/{itemId}` | Branch price and availability |
 | CRUD | `/tenants/{tenantId}/branches/{bid}/tables` | Tables |
@@ -807,7 +814,7 @@ Every error response is `application/problem+json` (ADR-13) with `type`, `title`
 
 | Code | HTTP status | When it happens |
 |---|---|---|
-| `VALIDATION_FAILED` | 400 | A field fails Bean Validation, a JSON value has the wrong type (e.g. text for a number), or the body contains a field the endpoint does not accept. The response has an `errors` object mapping each field path to a message, e.g. `{ "owner.email": "must be a well-formed email address", "branch.taxRate": "must be a number", "branch.email": "is not a known field" }`. |
+| `VALIDATION_FAILED` | 400 | A field fails Bean Validation, a JSON value has the wrong type (e.g. text for a number), the body contains a field the endpoint does not accept, or a query parameter such as `page`, `size`, `sort` or `status` is invalid. The response has an `errors` object mapping each field path to a message, e.g. `{ "owner.email": "must be a well-formed email address", "branch.taxRate": "must be a number", "branch.email": "is not a known field" }`. |
 | `MALFORMED_REQUEST` | 400 | The body is missing or is not parseable JSON. No `errors` object. |
 | `EMAIL_TAKEN` | 409 | Registration (`POST /auth/register`) with an email that already exists, ignoring case and surrounding spaces. |
 | `INVALID_CREDENTIALS` | 401 | Login (`POST /auth/login`) with an unknown email or a wrong password. Both cases return the same body, so the response does not reveal which emails are registered. |
@@ -821,7 +828,7 @@ Every error response is `application/problem+json` (ADR-13) with `type`, `title`
 | `UNAUTHORIZED` | 401 | A protected endpoint was called without a valid access token: missing, expired, tampered, wrong issuer or not a bearer token. Same body in every case; the response also has `WWW-Authenticate: Bearer`. The client should refresh once, then send the user to login. |
 | `TENANT_NOT_FOUND` | 404 | Any `/tenants/{tenantId}/...` request where the tenant id is malformed, does not exist, or the caller has no membership in it (FR-005, FR-007). Same body in every case, so a tenant's existence is never revealed. A SUPER_ADMIN without a membership gets this too (2.4.1). |
 | `MEMBERSHIP_INACTIVE` | 403 | The caller's membership in the tenant in the path is `INACTIVE` (FR-008). Checked on every request, so it applies from the next request after deactivation. |
-| `TENANT_SUSPENDED` | 403 | The tenant in the path is `SUSPENDED` (BR-031). Checked after `ACCOUNT_INACTIVE` and `MEMBERSHIP_INACTIVE`. |
+| `TENANT_SUSPENDED` | 403 | The tenant in the path is `SUSPENDED` (BR-031). Checked after `ACCOUNT_INACTIVE` and `MEMBERSHIP_INACTIVE`. Also returned by the invitation preview and accept for an invitation into a suspended tenant. |
 | `FORBIDDEN` | 403 | The caller is a member of the tenant, but their role may not perform the operation (FR-004, 2.5), e.g. a MANAGER or CASHIER creating a branch. |
 | `BRANCH_NOT_FOUND` | 404 | The branch does not exist or belongs to another tenant (FR-007). Never 403 for another tenant's branch. |
 | `BRANCH_FORBIDDEN` | 403 | The branch belongs to the caller's tenant, but their membership is restricted to other branches (BR-004, FR-006). |
@@ -831,6 +838,18 @@ Every error response is `application/problem+json` (ADR-13) with `type`, `title`
 | `CURRENCY_LOCKED` | 409 | Changing the tenant currency (`PATCH /tenants/{tenantId}`) once the tenant has orders (FR-072). Sending the current currency is not a change and never fails. `currencyLocked` in the tenant response shows the state in advance. |
 | `RESTAURANT_HAS_ACTIVE_BRANCHES` | 409 | Setting a restaurant `INACTIVE` while any of its branches is still `ACTIVE` (ADR-12). Deactivate the branches first; reactivating a restaurant is always allowed. |
 | `BRANCH_HAS_OPEN_ORDERS` | 409 | Setting a branch `INACTIVE` while it has orders that are not yet `COMPLETED` or `CANCELLED` (ADR-12). |
+| `ROLE_NOT_ALLOWED` | 403 | A MANAGER inviting (or assigning) a role other than CASHIER or KITCHEN_STAFF (2.5). |
+| `INVITATION_OUT_OF_SCOPE` | 403 | A MANAGER resending or revoking an invitation they could not have issued: another role, or branches outside their own (2.5, BR-004). |
+| `INVITATION_EMAIL_MISMATCH` | 403 | Accepting an invitation (`POST /invitations/{token}/accept`) with an access token whose user has a different email (FR-074). |
+| `BRANCH_NOT_FOUND` (body) | 422 | A branch id in a request **body** (e.g. an invitation's `branchIds`) is unknown, inactive or another tenant's; the cases are not distinguished. A branch named in the URL is the 404 above. |
+| `BRANCH_NO_LONGER_ACTIVE` | 422 | Accepting an invitation one of whose branches was deactivated after it was issued (BR-036). Nothing is changed; the invitation stays pending. |
+| `ALREADY_A_MEMBER` | 409 | Issuing an invitation for an email with an `ACTIVE` membership in the tenant, or accepting one as a user who already is an active member (BR-036). An `INACTIVE` membership does not count (D9). |
+| `INVITATION_PENDING` | 409 | Issuing an invitation while a usable one exists for the same tenant and email, compared ignoring case; also when a concurrent request created it first (BR-036). Resend it instead. |
+| `INVITATION_NOT_PENDING` | 409 | Resending or revoking an invitation that is accepted, revoked or expired (BR-036). |
+| `ACCOUNT_EXISTS_LOGIN_REQUIRED` | 409 | Accepting an invitation without an access token when the email already has an account, including one created while the request ran (FR-074). Nothing is changed; the client sends the person to log in and accepts again with their token. |
+| `INVITATION_NOT_FOUND` | 404 | Unknown or malformed invitation token, or an invitation id that does not exist or belongs to another tenant. Error bodies never repeat the token (`instance` is redacted). |
+| `INVITATION_NOT_ACTIVE` | 410 | Previewing or accepting an invitation that is accepted, revoked or expired by status (BR-036). |
+| `INVITATION_EXPIRED` | 410 | Previewing or accepting a `PENDING` invitation past its 72 hours (BR-036). Accept also stores it as `EXPIRED`; preview changes nothing. |
 | `INTERNAL_ERROR` | 500 | Any unexpected error. The response contains only a generic message and a `correlationId`; details are logged server-side (NFR-013). |
 | HTTP status name, e.g. `UNSUPPORTED_MEDIA_TYPE`, `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `NOT_FOUND` | 415, 405, 406, 404 … | Errors raised by the web framework before the request reaches an endpoint. The code is the upper-case HTTP status name. |
 

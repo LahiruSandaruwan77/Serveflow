@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Map;
+import java.util.UUID;
 
 import lk.serveflow.TestcontainersConfiguration;
 import lk.serveflow.identity.api.EmailTakenException;
@@ -55,6 +56,20 @@ class UserAccountsServiceTest {
 
         assertThat(userAccounts.emailExists(" NIMAL@example.LK ")).isTrue();
         assertThat(userAccounts.emailExists("someone@example.lk")).isFalse();
+    }
+
+    @Test
+    void findByEmailIgnoresCaseAndWhitespaceAndReturnsInactiveUsers() {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into users (id, email, password_hash, full_name, status) values (?, ?, 'x', 'Kamal', 'INACTIVE')",
+            id, "kamal@example.lk");
+
+        assertThat(userAccounts.findByEmail(" KAMAL@Example.lk ")).hasValueSatisfying(found -> {
+            assertThat(found.id()).isEqualTo(id);
+            assertThat(found.isActive()).isFalse();
+        });
+        assertThat(userAccounts.findByEmail("someone@example.lk")).isEmpty();
+        assertThat(userAccounts.findByEmail(null)).isEmpty();
     }
 
     /**

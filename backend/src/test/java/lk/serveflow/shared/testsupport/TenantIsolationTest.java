@@ -179,16 +179,36 @@ public abstract class TenantIsolationTest extends AuthIntegrationTest {
 
     private void member(Persona persona, UUID tenantId, String role, boolean allBranches, String status,
                         UUID... branchIds) {
+        membershipIds.put(persona, insertMembership(userId(persona), tenantId, role, allBranches, status, branchIds));
+    }
+
+    /** A user created in a test, with their membership id. */
+    protected record Member(UUID userId, UUID membershipId, String email) {
+    }
+
+    /**
+     * Creates an ACTIVE user with {@link AuthIntegrationTest#PASSWORD} and a membership, for tests that
+     * need more than the seeded {@link Persona}s (e.g. a MANAGER with all branches). Log in with
+     * {@code login(member.email())}.
+     */
+    protected Member createMember(String email, UUID tenantId, String role, boolean allBranches, String status,
+                                  UUID... branchIds) {
+        UUID userId = createUser(email);
+        return new Member(userId, insertMembership(userId, tenantId, role, allBranches, status, branchIds), email);
+    }
+
+    protected UUID insertMembership(UUID userId, UUID tenantId, String role, boolean allBranches, String status,
+                                    UUID... branchIds) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
             insert into tenant_memberships (id, tenant_id, user_id, role, all_branches, status)
             values (?, ?, ?, ?, ?, ?)
-            """, id, tenantId, userId(persona), role, allBranches, status);
+            """, id, tenantId, userId, role, allBranches, status);
         for (UUID branchId : branchIds) {
             jdbc.update("insert into branch_memberships (id, tenant_id, membership_id, branch_id) values (?, ?, ?, ?)",
                 UUID.randomUUID(), tenantId, id, branchId);
         }
-        membershipIds.put(persona, id);
+        return id;
     }
 
     // -------------------------------------------------------------- requests
@@ -277,6 +297,23 @@ public abstract class TenantIsolationTest extends AuthIntegrationTest {
             .andExpect(problem(404, TENANT_NOT_FOUND))
             .andReturn().getResponse().getContentAsString();
         assertThat(withoutInstance(otherTenant)).isEqualTo(withoutInstance(unknownTenant));
+    }
+
+    /**
+     * {@link Persona#CASHIER_A1}, and the same membership as KITCHEN_STAFF, get 403 {@code FORBIDDEN} on
+     * an endpoint for OWNER and MANAGER only (SRS 2.5). The role is restored to CASHIER afterwards.
+     *
+     * @param request builds the request for the given tenant id; called twice with tenant A
+     */
+    protected void assertCashierAndKitchenStaffGet403(Function<UUID, MockHttpServletRequestBuilder> request)
+            throws Exception {
+        perform(Persona.CASHIER_A1, request.apply(tenantA)).andExpect(problem(403, FORBIDDEN));
+        setMembershipRole(Persona.CASHIER_A1, "KITCHEN_STAFF");
+        try {
+            perform(Persona.CASHIER_A1, request.apply(tenantA)).andExpect(problem(403, FORBIDDEN));
+        } finally {
+            setMembershipRole(Persona.CASHIER_A1, "CASHIER");
+        }
     }
 
     /**

@@ -20,7 +20,7 @@ class RefreshTokensTest {
     private final RefreshTokens tokens = new RefreshTokens(mock(RefreshTokenRepository.class),
         new MutableClock(Instant.parse("2026-01-01T00:00:00Z")),
         new ServeflowProperties(null, new ServeflowProperties.Auth("x", Duration.ofMinutes(15), Duration.ofDays(14), true,
-            Duration.ofHours(24))));
+            Duration.ofHours(24)), "http://localhost:3000", new ServeflowProperties.Invitations(Duration.ofHours(72))));
 
     @Test
     void rawTokenIs256RandomBitsInBase64UrlWithoutPadding() {

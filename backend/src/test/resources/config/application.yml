@@ -6,3 +6,4 @@ serveflow:
     jwt-secret: test-only-insecure-jwt-secret-0123456789abcdef
     # Kept true (the production default) so tests can assert the Secure cookie attribute.
     cookie-secure: true
+  frontend-base-url: http://localhost:3000
