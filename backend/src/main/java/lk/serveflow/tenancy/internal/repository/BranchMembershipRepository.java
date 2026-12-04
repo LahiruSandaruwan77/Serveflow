@@ -6,17 +6,29 @@ import java.util.Optional;
 import java.util.UUID;
 
 import lk.serveflow.tenancy.internal.model.BranchMembership;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
 /**
  * Tenant-owned (ADR-01): finders take the tenant id from the resolved tenant context, never
- * from request input. Removal is added with staff assignment (M2).
+ * from request input.
  */
 public interface BranchMembershipRepository extends Repository<BranchMembership, UUID> {
 
     <S extends BranchMembership> S save(S branchMembership);
+
+    /**
+     * Removes every branch assignment of one membership, before its branches are replaced (e.g. when
+     * an invitation reactivates an INACTIVE membership, decision D9). The membership itself is never
+     * deleted (ADR-12). Pending changes are flushed first, so the new assignments are inserted after.
+     *
+     * @return the number of assignments removed
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("delete from BranchMembership bm where bm.tenantId = :tenantId and bm.membershipId = :membershipId")
+    int deleteAllByTenantIdAndMembershipId(@Param("tenantId") UUID tenantId, @Param("membershipId") UUID membershipId);
 
     Optional<BranchMembership> findByTenantIdAndId(UUID tenantId, UUID id);
 
