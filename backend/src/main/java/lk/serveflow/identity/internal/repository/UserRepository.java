@@ -1,5 +1,7 @@
 package lk.serveflow.identity.internal.repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,6 +27,9 @@ public interface UserRepository extends Repository<User, UUID> {
     <S extends User> S saveAndFlush(S user);
 
     Optional<User> findById(UUID id);
+
+    /** One {@code IN} query for several users, e.g. a staff list (NFR-011). */
+    List<User> findAllByIdIn(Collection<UUID> ids);
 
     /**
      * Loads the user with {@code SELECT … FOR UPDATE}, so two concurrent password changes are

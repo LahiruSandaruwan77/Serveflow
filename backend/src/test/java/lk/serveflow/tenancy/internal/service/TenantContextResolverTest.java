@@ -57,7 +57,7 @@ class TenantContextResolverTest {
 
     private void user(UserAccountStatus status, boolean mustChangePassword) {
         when(userAccounts.findUser(USER)).thenReturn(Optional.of(new UserSummary(
-            USER, "nimal@example.lk", "Nimal Perera", status, UserPlatformRole.NONE, mustChangePassword)));
+            USER, "nimal@example.lk", "Nimal Perera", status, UserPlatformRole.NONE, mustChangePassword, null, null)));
     }
 
     @Test

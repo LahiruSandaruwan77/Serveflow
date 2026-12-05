@@ -357,6 +357,8 @@ The system runs in current versions of Chrome, Edge, Firefox and Safari (includi
 
 **FR-075 – Staff Credential Reset** — An OWNER or MANAGER shall be able to issue a password-reset link for staff they are permitted to manage. A link is single-use and valid for 24 hours; issuing a new link revokes the user's earlier unused ones. Only the SHA-256 hash of the link's token is stored. Setting a password with the link ends every session of the user and does not log them in.
 
+*Implementation notes (issue #32: FR-016–FR-019, FR-075).* Members are managed under `/tenants/{tenantId}/members`. Who may see and change whom follows Section 2.5: an OWNER manages every member; a MANAGER only CASHIER and KITCHEN_STAFF members whose branches all lie within the manager's own (an all-branches member only if the manager has all branches), checked on the member both before and after the change. Nobody changes their own membership or issues a reset link for themselves (`CANNOT_MODIFY_SELF`; a user changes their own password with `POST /me/password`). **Last owner:** a tenant always keeps at least one `ACTIVE` OWNER. Because two owners could demote or deactivate each other at the same moment, a change that could remove an active owner first locks the tenant's active OWNER memberships (in id order, so concurrent requests cannot deadlock), applies the change, counts again, and is refused with `LAST_OWNER` if none would remain. Deactivating a membership takes effect on the member's next request (the tenant context is read on every request), leaves their other tenants and their sessions untouched, and reactivation requires an `ACTIVE` user account. **Reset links:** the target's membership and user account must be `ACTIVE`, and the user must not belong to any other tenant, in any status (`USER_IN_MULTIPLE_TENANTS`): the new password would also open those tenants, so a reset in one tenant must not be able to take over the account in another. The link (`resetUrl`, `{FRONTEND_BASE_URL}/reset-password/{token}`) is shown once, in the `201` response only (`Cache-Control: no-store`); it is never stored, logged or put in an audit entry.
+
 ### 3.4 Menu Category, Item and Modifier Management
 
 **FR-020 – Category Creation** — Authorized users shall be able to create menu categories for a restaurant.
@@ -789,7 +791,9 @@ Interfaces are responsive and give clear feedback for success, validation failur
 | GET/PATCH | `/tenants/{tenantId}/restaurants/{rid}` | Restaurant detail/edit, deactivate with `status` (edit: OWNER) |
 | GET/POST | `/tenants/{tenantId}/branches` | List/create branches (create: OWNER) |
 | GET/PATCH | `/tenants/{tenantId}/branches/{bid}` | Branch detail/edit; MANAGER of the branch edits only tax, service charge and QR settings (2.5) |
-| CRUD | `/tenants/{tenantId}/members` | Staff |
+| GET | `/tenants/{tenantId}/members?role=&status=&branchId=&page=&size=&sort=` | List staff members, inactive ones included; `branchId` also matches all-branches members (sort: `fullName`, `email`, `role`, `status`, `lastLoginAt`; default `fullName,asc`) (FR-018); OWNER, MANAGER within 2.5 |
+| PATCH | `/tenants/{tenantId}/members/{mid}` | Change a member's `role`, `allBranches`, `branchIds` (replaces the set) and `status` (FR-016–FR-018); OWNER, MANAGER within 2.5 |
+| POST | `/tenants/{tenantId}/members/{mid}/password-reset` | Issue a password-reset link; returns `resetUrl` once (FR-075); OWNER, MANAGER within 2.5 |
 | GET/POST | `/tenants/{tenantId}/invitations?status=&page=&size=&sort=` | List (sort: `createdAt`, `email`, `expiresAt`; default `createdAt,desc`) and issue staff invitations (FR-074); OWNER, MANAGER within 2.5 |
 | POST | `/tenants/{tenantId}/invitations/{iid}/resend`, `/revoke` | Replace the link, or revoke (BR-036) |
 | CRUD | `/tenants/{tenantId}/restaurants/{rid}/categories`, `/items`, `/modifier-groups` | Menu |
@@ -839,9 +843,17 @@ Every error response is `application/problem+json` (ADR-13) with `type`, `title`
 | `RESTAURANT_HAS_ACTIVE_BRANCHES` | 409 | Setting a restaurant `INACTIVE` while any of its branches is still `ACTIVE` (ADR-12). Deactivate the branches first; reactivating a restaurant is always allowed. |
 | `BRANCH_HAS_OPEN_ORDERS` | 409 | Setting a branch `INACTIVE` while it has orders that are not yet `COMPLETED` or `CANCELLED` (ADR-12). |
 | `ROLE_NOT_ALLOWED` | 403 | A MANAGER inviting (or assigning) a role other than CASHIER or KITCHEN_STAFF (2.5). |
+| `MEMBER_OUT_OF_SCOPE` | 403 | A MANAGER changing, or issuing a reset link for, a member they may not manage: an OWNER or MANAGER, or a member with branches (or all branches) outside their own (2.5, BR-004). The member list simply leaves such members out. |
+| `CANNOT_MODIFY_SELF` | 403 | Changing one's own membership (`PATCH /members/{mid}`) or issuing a reset link for oneself (FR-018, FR-075). Own password: `POST /me/password`. |
+| `LAST_OWNER` | 409 | A member change that would leave the tenant without an `ACTIVE` OWNER, including when two owners demote or deactivate each other at the same moment (FR-018). Nothing is changed. |
+| `USER_ACCOUNT_INACTIVE` | 409 | Activating a membership whose user account is `INACTIVE` (FR-008, FR-018). |
+| `MEMBER_NOT_ACTIVE` | 409 | Issuing a reset link for a member whose membership or user account is `INACTIVE` (FR-075). |
+| `USER_IN_MULTIPLE_TENANTS` | 409 | Issuing a reset link for a member whose user account also has a membership, of any status, in another tenant (FR-019, FR-075). Nothing is issued. |
+| `BRANCH_ASSIGNMENT_REQUIRED` | 422 | A member change that would leave a non-OWNER member with neither all branches nor at least one branch: an empty `branchIds`, or demoting an OWNER or turning `allBranches` off without `branchIds` in the same request (FR-017, BR-004). |
+| `MEMBER_NOT_FOUND` | 404 | The membership id in the path is malformed, unknown or another tenant's; the cases are not distinguished (FR-007). |
 | `INVITATION_OUT_OF_SCOPE` | 403 | A MANAGER resending or revoking an invitation they could not have issued: another role, or branches outside their own (2.5, BR-004). |
 | `INVITATION_EMAIL_MISMATCH` | 403 | Accepting an invitation (`POST /invitations/{token}/accept`) with an access token whose user has a different email (FR-074). |
-| `BRANCH_NOT_FOUND` (body) | 422 | A branch id in a request **body** (e.g. an invitation's `branchIds`) is unknown, inactive or another tenant's; the cases are not distinguished. A branch named in the URL is the 404 above. |
+| `BRANCH_NOT_FOUND` (body) | 422 | A branch id in a request **body** (e.g. an invitation's or a member's `branchIds`) is unknown, inactive or another tenant's; the cases are not distinguished. A branch named in the URL is the 404 above. |
 | `BRANCH_NO_LONGER_ACTIVE` | 422 | Accepting an invitation one of whose branches was deactivated after it was issued (BR-036). Nothing is changed; the invitation stays pending. |
 | `ALREADY_A_MEMBER` | 409 | Issuing an invitation for an email with an `ACTIVE` membership in the tenant, or accepting one as a user who already is an active member (BR-036). An `INACTIVE` membership does not count (D9). |
 | `INVITATION_PENDING` | 409 | Issuing an invitation while a usable one exists for the same tenant and email, compared ignoring case; also when a concurrent request created it first (BR-036). Resend it instead. |

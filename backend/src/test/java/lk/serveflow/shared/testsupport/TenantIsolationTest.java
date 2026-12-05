@@ -31,10 +31,11 @@ import tools.jackson.databind.node.ObjectNode;
  * <ul>
  *   <li><b>Tenant A</b> ({@link #tenantA}): restaurant {@link #restaurantA}, branches {@link #branchA1}
  *       ("A1 Colombo") and {@link #branchA2} ("A2 Kandy"); {@link Persona#OWNER_A},
- *       {@link Persona#MANAGER_A1} and {@link Persona#CASHIER_A1} (both restricted to A1), and
- *       {@link Persona#INACTIVE_MEMBER_A} (all-branches MANAGER, membership INACTIVE).</li>
+ *       {@link Persona#MANAGER_A1} and {@link Persona#CASHIER_A1} (both restricted to A1),
+ *       {@link Persona#CASHIER_A2} (restricted to A2), {@link Persona#TWO_TENANT_CASHIER} (restricted to
+ *       A1) and {@link Persona#INACTIVE_MEMBER_A} (all-branches MANAGER, membership INACTIVE).</li>
  *   <li><b>Tenant B</b> ({@link #tenantB}): restaurant {@link #restaurantB}, branch {@link #branchB1};
- *       {@link Persona#OWNER_B}.</li>
+ *       {@link Persona#OWNER_B}, and {@link Persona#TWO_TENANT_CASHIER} again (restricted to B1).</li>
  *   <li><b>Suspended tenant</b> ({@link #suspendedTenant}) with branch {@link #suspendedBranch};
  *       {@link Persona#SUSPENDED_TENANT_OWNER}.</li>
  *   <li>{@link Persona#NO_MEMBERSHIP} and {@link Persona#SUPER_ADMIN}: no membership anywhere.</li>
@@ -61,6 +62,13 @@ public abstract class TenantIsolationTest extends AuthIntegrationTest {
         MANAGER_A1("manager.a1@example.lk"),
         /** CASHIER of tenant A, restricted to branch A1. */
         CASHIER_A1("cashier.a1@example.lk"),
+        /** CASHIER of tenant A, restricted to branch A2 (outside {@link #MANAGER_A1}'s scope). */
+        CASHIER_A2("cashier.a2@example.lk"),
+        /**
+         * CASHIER in both tenants: in tenant A restricted to A1 ({@link #membershipId} is this one), in
+         * tenant B restricted to B1 ({@link #twoTenantCashierMembershipB}). For FR-019 and FR-075.
+         */
+        TWO_TENANT_CASHIER("cashier.ab@example.lk"),
         /** MANAGER of tenant A with all branches, but the membership is INACTIVE. */
         INACTIVE_MEMBER_A("inactive.a@example.lk"),
         /** OWNER of tenant B (all branches). */
@@ -96,6 +104,8 @@ public abstract class TenantIsolationTest extends AuthIntegrationTest {
     protected UUID branchA2;
     protected UUID branchB1;
     protected UUID suspendedBranch;
+    /** {@link Persona#TWO_TENANT_CASHIER}'s membership in tenant B (restricted to B1). */
+    protected UUID twoTenantCashierMembershipB;
 
     private final Map<Persona, UUID> userIds = new EnumMap<>(Persona.class);
     private final Map<Persona, UUID> membershipIds = new EnumMap<>(Persona.class);
@@ -116,12 +126,16 @@ public abstract class TenantIsolationTest extends AuthIntegrationTest {
         member(Persona.OWNER_A, tenantA, "OWNER", true, "ACTIVE");
         member(Persona.MANAGER_A1, tenantA, "MANAGER", false, "ACTIVE", branchA1);
         member(Persona.CASHIER_A1, tenantA, "CASHIER", false, "ACTIVE", branchA1);
+        member(Persona.CASHIER_A2, tenantA, "CASHIER", false, "ACTIVE", branchA2);
+        member(Persona.TWO_TENANT_CASHIER, tenantA, "CASHIER", false, "ACTIVE", branchA1);
         member(Persona.INACTIVE_MEMBER_A, tenantA, "MANAGER", true, "INACTIVE");
 
         tenantB = insertTenant("Silva Eats", "silva-eats", "ACTIVE");
         restaurantB = insertRestaurant(tenantB, "Rice and Curry");
         branchB1 = insertBranch(tenantB, restaurantB, "B1 Galle", "B1");
         member(Persona.OWNER_B, tenantB, "OWNER", true, "ACTIVE");
+        twoTenantCashierMembershipB = insertMembership(userId(Persona.TWO_TENANT_CASHIER), tenantB, "CASHIER", false,
+            "ACTIVE", branchB1);
 
         suspendedTenant = insertTenant("Closed Kitchen", "closed-kitchen", "SUSPENDED");
         UUID suspendedRestaurant = insertRestaurant(suspendedTenant, "Closed Kitchen");

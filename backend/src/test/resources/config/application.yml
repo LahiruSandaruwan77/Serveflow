@@ -1,5 +1,12 @@
 # Test-only overrides. Spring Boot loads classpath:/config/application.yml on top of
 # classpath:/application.yml, and this file is only on the test classpath.
+spring:
+  jpa:
+    properties:
+      hibernate:
+        session_factory:
+          # Counts Hibernate's SQL per thread for no-N+1 tests (NFR-011); passes the SQL through unchanged.
+          statement_inspector: lk.serveflow.shared.testsupport.StatementCounter
 serveflow:
   auth:
     # TEST-ONLY SECRET: publicly known, never used outside tests.

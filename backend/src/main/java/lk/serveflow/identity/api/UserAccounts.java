@@ -1,5 +1,7 @@
 package lk.serveflow.identity.api;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -17,6 +19,12 @@ public interface UserAccounts {
 
     /** The user with this email, ignoring case and surrounding whitespace, whatever its status. */
     Optional<UserSummary> findByEmail(String email);
+
+    /**
+     * The users with these ids, whatever their status, in one query (NFR-011: lists must not load
+     * users one by one). Unknown ids are left out; the order is unspecified.
+     */
+    List<UserSummary> findUsers(Collection<UUID> ids);
 
     /**
      * Creates an active user. The password is hashed with the configured {@code PasswordEncoder}
