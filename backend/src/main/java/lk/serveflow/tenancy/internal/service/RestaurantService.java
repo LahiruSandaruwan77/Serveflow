@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import lk.serveflow.audit.api.AuditEvent;
 import lk.serveflow.audit.api.AuditLog;
+import lk.serveflow.tenancy.api.RestaurantNotFoundException;
 import lk.serveflow.tenancy.api.TenantAccess;
 import lk.serveflow.tenancy.api.TenantContext;
 import lk.serveflow.tenancy.api.TenantRole;
@@ -17,7 +18,6 @@ import lk.serveflow.tenancy.internal.dto.CreateRestaurantRequest;
 import lk.serveflow.tenancy.internal.dto.RestaurantResponse;
 import lk.serveflow.tenancy.internal.dto.UpdateRestaurantRequest;
 import lk.serveflow.tenancy.internal.exception.RestaurantHasActiveBranchesException;
-import lk.serveflow.tenancy.internal.exception.RestaurantNotFoundException;
 import lk.serveflow.tenancy.internal.model.BranchStatus;
 import lk.serveflow.tenancy.internal.model.Restaurant;
 import lk.serveflow.tenancy.internal.model.RestaurantStatus;

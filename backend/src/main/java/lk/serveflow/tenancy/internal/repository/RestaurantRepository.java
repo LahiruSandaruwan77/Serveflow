@@ -19,6 +19,8 @@ public interface RestaurantRepository extends Repository<Restaurant, UUID> {
 
     Optional<Restaurant> findByTenantIdAndId(UUID tenantId, UUID id);
 
+    boolean existsByTenantIdAndId(UUID tenantId, UUID id);
+
     List<Restaurant> findAllByTenantId(UUID tenantId);
 
     /** Every restaurant of the tenant, ordered by name for display. */

@@ -1,4 +1,4 @@
-package lk.serveflow.tenancy.internal.exception;
+package lk.serveflow.tenancy.api;
 
 import lk.serveflow.shared.exception.ServeflowException;
 import org.springframework.http.HttpStatus;
