@@ -29,11 +29,14 @@ import tools.jackson.databind.node.ObjectNode;
  * and seeded directly with SQL, not through the API:
  *
  * <ul>
- *   <li><b>Tenant A</b> ({@link #tenantA}): restaurant {@link #restaurantA}, branches {@link #branchA1}
- *       ("A1 Colombo") and {@link #branchA2} ("A2 Kandy"); {@link Persona#OWNER_A},
+ *   <li><b>Tenant A</b> ({@link #tenantA}): restaurant {@link #restaurantA} with branches {@link #branchA1}
+ *       ("A1 Colombo") and {@link #branchA2} ("A2 Kandy"), and, only when {@link #seedsSecondRestaurant()}
+ *       is on, a second restaurant {@link #restaurantA2} with branch {@link #branchA3} ("A3 Negombo");
+ *       {@link Persona#OWNER_A},
  *       {@link Persona#MANAGER_A1} and {@link Persona#CASHIER_A1} (both restricted to A1),
  *       {@link Persona#CASHIER_A2} (restricted to A2), {@link Persona#TWO_TENANT_CASHIER} (restricted to
- *       A1) and {@link Persona#INACTIVE_MEMBER_A} (all-branches MANAGER, membership INACTIVE).</li>
+ *       A1), {@link Persona#MANAGER_A3} (restricted to A3, so a manager of the other restaurant) and
+ *       {@link Persona#INACTIVE_MEMBER_A} (all-branches MANAGER, membership INACTIVE).</li>
  *   <li><b>Tenant B</b> ({@link #tenantB}): restaurant {@link #restaurantB}, branch {@link #branchB1};
  *       {@link Persona#OWNER_B}, and {@link Persona#TWO_TENANT_CASHIER} again (restricted to B1).</li>
  *   <li><b>Suspended tenant</b> ({@link #suspendedTenant}) with branch {@link #suspendedBranch};
@@ -69,6 +72,12 @@ public abstract class TenantIsolationTest extends AuthIntegrationTest {
          * tenant B restricted to B1 ({@link #twoTenantCashierMembershipB}). For FR-019 and FR-075.
          */
         TWO_TENANT_CASHIER("cashier.ab@example.lk"),
+        /**
+         * MANAGER of tenant A, restricted to branch A3 of the second restaurant {@link #restaurantA2}: a
+         * manager of another restaurant for restaurant-level checks (decision D3). Has a membership only
+         * when {@link TenantIsolationTest#seedsSecondRestaurant()} is on.
+         */
+        MANAGER_A3("manager.a3@example.lk"),
         /** MANAGER of tenant A with all branches, but the membership is INACTIVE. */
         INACTIVE_MEMBER_A("inactive.a@example.lk"),
         /** OWNER of tenant B (all branches). */
@@ -94,14 +103,22 @@ public abstract class TenantIsolationTest extends AuthIntegrationTest {
     public static final String MEMBERSHIP_INACTIVE = "MEMBERSHIP_INACTIVE";
     public static final String BRANCH_NOT_FOUND = "BRANCH_NOT_FOUND";
     public static final String BRANCH_FORBIDDEN = "BRANCH_FORBIDDEN";
+    public static final String RESTAURANT_NOT_FOUND = "RESTAURANT_NOT_FOUND";
+    public static final String RESTAURANT_FORBIDDEN = "RESTAURANT_FORBIDDEN";
 
     protected UUID tenantA;
     protected UUID tenantB;
     protected UUID suspendedTenant;
     protected UUID restaurantA;
+    /** Tenant A's second restaurant ("Pizza Palace"), with branch {@link #branchA3}. */
+    protected UUID restaurantA2;
     protected UUID restaurantB;
+    /** The restaurant of the suspended tenant. */
+    protected UUID suspendedRestaurant;
     protected UUID branchA1;
     protected UUID branchA2;
+    /** The only branch of {@link #restaurantA2}. */
+    protected UUID branchA3;
     protected UUID branchB1;
     protected UUID suspendedBranch;
     /** {@link Persona#TWO_TENANT_CASHIER}'s membership in tenant B (restricted to B1). */
@@ -129,6 +146,11 @@ public abstract class TenantIsolationTest extends AuthIntegrationTest {
         member(Persona.CASHIER_A2, tenantA, "CASHIER", false, "ACTIVE", branchA2);
         member(Persona.TWO_TENANT_CASHIER, tenantA, "CASHIER", false, "ACTIVE", branchA1);
         member(Persona.INACTIVE_MEMBER_A, tenantA, "MANAGER", true, "INACTIVE");
+        if (seedsSecondRestaurant()) {
+            restaurantA2 = insertRestaurant(tenantA, "Pizza Palace");
+            branchA3 = insertBranch(tenantA, restaurantA2, "A3 Negombo", "A3-NEG");
+            member(Persona.MANAGER_A3, tenantA, "MANAGER", false, "ACTIVE", branchA3);
+        }
 
         tenantB = insertTenant("Silva Eats", "silva-eats", "ACTIVE");
         restaurantB = insertRestaurant(tenantB, "Rice and Curry");
@@ -138,9 +160,19 @@ public abstract class TenantIsolationTest extends AuthIntegrationTest {
             "ACTIVE", branchB1);
 
         suspendedTenant = insertTenant("Closed Kitchen", "closed-kitchen", "SUSPENDED");
-        UUID suspendedRestaurant = insertRestaurant(suspendedTenant, "Closed Kitchen");
+        suspendedRestaurant = insertRestaurant(suspendedTenant, "Closed Kitchen");
         suspendedBranch = insertBranch(suspendedTenant, suspendedRestaurant, "S1 Jaffna", "S1");
         member(Persona.SUSPENDED_TENANT_OWNER, suspendedTenant, "OWNER", true, "ACTIVE");
+    }
+
+    /**
+     * Whether tenant A also gets {@link #restaurantA2}, {@link #branchA3} and {@link Persona#MANAGER_A3}'s
+     * membership. Off by default, so tests that count tenant A's restaurants, branches or members are not
+     * affected; restaurant-level tests (menu, modifiers) override it to return {@code true}. When off, the
+     * MANAGER_A3 user exists without any membership and the two ids are {@code null}.
+     */
+    protected boolean seedsSecondRestaurant() {
+        return false;
     }
 
     // ------------------------------------------------------------------ data
@@ -350,6 +382,35 @@ public abstract class TenantIsolationTest extends AuthIntegrationTest {
     protected void assertOtherTenantsBranchGets404(BiFunction<UUID, UUID, MockHttpServletRequestBuilder> request)
             throws Exception {
         perform(Persona.OWNER_A, request.apply(tenantA, branchB1)).andExpect(problem(404, BRANCH_NOT_FOUND));
+    }
+
+    /**
+     * Tenant A's owner naming tenant B's restaurant under tenant A's URL gets 404
+     * {@code RESTAURANT_NOT_FOUND}, the same as an unknown restaurant id, never 403 (FR-007).
+     *
+     * @param request builds the request for (tenant id, restaurant id)
+     */
+    protected void assertOtherTenantsRestaurantGets404(BiFunction<UUID, UUID, MockHttpServletRequestBuilder> request)
+            throws Exception {
+        String otherTenants = perform(Persona.OWNER_A, request.apply(tenantA, restaurantB))
+            .andExpect(problem(404, RESTAURANT_NOT_FOUND))
+            .andReturn().getResponse().getContentAsString();
+        String unknown = perform(Persona.OWNER_A, request.apply(tenantA, UUID.randomUUID()))
+            .andExpect(problem(404, RESTAURANT_NOT_FOUND))
+            .andReturn().getResponse().getContentAsString();
+        assertThat(withoutInstance(otherTenants)).isEqualTo(withoutInstance(unknown));
+    }
+
+    /**
+     * {@link Persona#MANAGER_A3} (restricted to a branch of {@link #restaurantA2}) gets 403
+     * {@code RESTAURANT_FORBIDDEN} on {@link #restaurantA} of their own tenant (decision D3). Needs
+     * {@link #seedsSecondRestaurant()}.
+     *
+     * @param request builds the request for (tenant id, restaurant id)
+     */
+    protected void assertOtherRestaurantsManagerGets403(BiFunction<UUID, UUID, MockHttpServletRequestBuilder> request)
+            throws Exception {
+        perform(Persona.MANAGER_A3, request.apply(tenantA, restaurantA)).andExpect(problem(403, RESTAURANT_FORBIDDEN));
     }
 
     /** The body without {@code instance}, which contains the request path and so differs per tenant id. */
