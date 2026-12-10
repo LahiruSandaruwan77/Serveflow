@@ -37,4 +37,19 @@ public interface TenantAccess {
      *                                  that the caller is not assigned to
      */
     void requireBranch(UUID branchId);
+
+    /**
+     * Checks that {@code restaurantId} is a restaurant of the current tenant that the caller may work on
+     * (decision D3, used for restaurant-level resources such as the menu, FR-020–FR-023). OWNER and
+     * all-branches memberships pass for every restaurant of the tenant; a branch-restricted membership
+     * passes if it is assigned to at least one branch of the restaurant, whatever the branch's status.
+     * The restaurant's own status is not checked: an INACTIVE restaurant can still be read and edited
+     * (ADR-12). Does not check the role; call {@link #requireRole} first.
+     *
+     * @throws RestaurantNotFoundException  404 {@code RESTAURANT_NOT_FOUND} if the restaurant does not
+     *                                      exist or belongs to another tenant (not distinguished, FR-007)
+     * @throws RestaurantForbiddenException 403 {@code RESTAURANT_FORBIDDEN} if it is a restaurant of this
+     *                                      tenant and none of the caller's branches belongs to it
+     */
+    void requireRestaurant(UUID restaurantId);
 }

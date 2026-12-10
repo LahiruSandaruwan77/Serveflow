@@ -33,7 +33,8 @@ Goal: one request travels browser → API → database → back, with real auth 
  
 Decide first: **AD-20** email provider for invitation and reset emails (links can be copied manually until then).
  
-- [ ] **A:** Categories, items, image upload to object storage (FR-020–FR-023, ADR-11)
+- [x] **A:** Categories and items (FR-020–FR-023) — #33 (API; the menu screens come with the frontend work)
+- [ ] **A:** Image upload to object storage (FR-022, ADR-11)
 - [ ] **A:** Modifier groups, options, assignment (FR-076–FR-079)
 - [ ] **A:** Branch price and availability, "sold out" toggle (FR-024, FR-025)
 - [x] **B:** Restaurants create/edit; branch edit and deactivate (FR-011–FR-013) — #29

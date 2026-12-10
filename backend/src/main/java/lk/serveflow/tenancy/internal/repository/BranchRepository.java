@@ -36,6 +36,12 @@ public interface BranchRepository extends Repository<Branch, UUID> {
      */
     long countByTenantIdAndIdInAndStatus(UUID tenantId, Collection<UUID> ids, BranchStatus status);
 
+    /**
+     * Whether any of {@code ids} (in any status) is a branch of this restaurant of the tenant. Used with
+     * the caller's assigned branch ids from the tenant context (decision D3).
+     */
+    boolean existsByTenantIdAndRestaurantIdAndIdIn(UUID tenantId, UUID restaurantId, Collection<UUID> ids);
+
     /** How many of the restaurant's branches have this status; used before deactivating a restaurant. */
     long countByTenantIdAndRestaurantIdAndStatus(UUID tenantId, UUID restaurantId, BranchStatus status);
 

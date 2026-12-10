@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -15,9 +17,12 @@ import java.util.UUID;
 import lk.serveflow.shared.exception.ForbiddenException;
 import lk.serveflow.tenancy.api.BranchForbiddenException;
 import lk.serveflow.tenancy.api.BranchNotFoundException;
+import lk.serveflow.tenancy.api.RestaurantForbiddenException;
+import lk.serveflow.tenancy.api.RestaurantNotFoundException;
 import lk.serveflow.tenancy.api.TenantContext;
 import lk.serveflow.tenancy.api.TenantRole;
 import lk.serveflow.tenancy.internal.repository.BranchRepository;
+import lk.serveflow.tenancy.internal.repository.RestaurantRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -33,8 +38,12 @@ class TenantAccessServiceTest {
     private static final UUID A2 = UUID.randomUUID();
     private static final UUID OTHER_TENANTS_BRANCH = UUID.randomUUID();
 
+    private static final UUID RESTAURANT = UUID.randomUUID();
+    private static final UUID OTHER_RESTAURANT = UUID.randomUUID();
+
     private final BranchRepository branches = mock(BranchRepository.class);
-    private final TenantAccessService access = new TenantAccessService(branches);
+    private final RestaurantRepository restaurants = mock(RestaurantRepository.class);
+    private final TenantAccessService access = new TenantAccessService(branches, restaurants);
 
     @AfterEach
     void clearRequest() {
@@ -48,6 +57,13 @@ class TenantAccessServiceTest {
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
         when(branches.existsByTenantIdAndId(TENANT, A1)).thenReturn(true);
         when(branches.existsByTenantIdAndId(TENANT, A2)).thenReturn(true);
+        when(restaurants.existsByTenantIdAndId(TENANT, RESTAURANT)).thenReturn(true);
+        when(restaurants.existsByTenantIdAndId(TENANT, OTHER_RESTAURANT)).thenReturn(true);
+        // A1 is a branch of RESTAURANT; A2 is a branch of OTHER_RESTAURANT.
+        when(branches.existsByTenantIdAndRestaurantIdAndIdIn(eq(TENANT), eq(RESTAURANT), anyCollection()))
+            .thenAnswer(call -> call.<java.util.Collection<UUID>>getArgument(2).contains(A1));
+        when(branches.existsByTenantIdAndRestaurantIdAndIdIn(eq(TENANT), eq(OTHER_RESTAURANT), anyCollection()))
+            .thenAnswer(call -> call.<java.util.Collection<UUID>>getArgument(2).contains(A2));
         return context;
     }
 
@@ -145,5 +161,64 @@ class TenantAccessServiceTest {
         access.requireBranch(A1);
 
         verify(branches).existsByTenantIdAndId(TENANT, A1);
+    }
+
+    // ------------------------------------------------------ requireRestaurant (D3)
+
+    @Test
+    void requireRestaurantPassesForOwnerAndAllBranchesMembersWithoutABranchQuery() {
+        withContext(TenantRole.OWNER, true, Set.of());
+        assertThatCode(() -> access.requireRestaurant(RESTAURANT)).doesNotThrowAnyException();
+
+        withContext(TenantRole.MANAGER, true, Set.of());
+        assertThatCode(() -> access.requireRestaurant(OTHER_RESTAURANT)).doesNotThrowAnyException();
+
+        verify(branches, never()).existsByTenantIdAndRestaurantIdAndIdIn(any(), any(), any());
+    }
+
+    @Test
+    void requireRestaurantPassesForAManagerWithABranchOfTheRestaurant() {
+        withContext(TenantRole.MANAGER, false, Set.of(A1));
+
+        assertThatCode(() -> access.requireRestaurant(RESTAURANT)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void requireRestaurantRejectsAManagerOfAnotherRestaurantWith403_D3() {
+        withContext(TenantRole.MANAGER, false, Set.of(A2));
+
+        assertThatThrownBy(() -> access.requireRestaurant(RESTAURANT))
+            .isInstanceOf(RestaurantForbiddenException.class)
+            .extracting("code").isEqualTo("RESTAURANT_FORBIDDEN");
+    }
+
+    @Test
+    void requireRestaurantRejectsARestrictedMemberWithoutBranchesWith403() {
+        withContext(TenantRole.MANAGER, false, Set.of());
+
+        assertThatThrownBy(() -> access.requireRestaurant(RESTAURANT)).isInstanceOf(RestaurantForbiddenException.class);
+        verify(branches, never()).existsByTenantIdAndRestaurantIdAndIdIn(any(), any(), any());
+    }
+
+    @Test
+    void requireRestaurantRejectsAnotherTenantsRestaurantWith404NeverForbidden_FR007() {
+        withContext(TenantRole.MANAGER, false, Set.of(A1));
+        assertThatThrownBy(() -> access.requireRestaurant(UUID.randomUUID()))
+            .isInstanceOf(RestaurantNotFoundException.class)
+            .extracting("code").isEqualTo("RESTAURANT_NOT_FOUND");
+
+        withContext(TenantRole.OWNER, true, Set.of());
+        assertThatThrownBy(() -> access.requireRestaurant(null)).isInstanceOf(RestaurantNotFoundException.class);
+        verify(restaurants, never()).existsByTenantIdAndId(TENANT, null);
+    }
+
+    @Test
+    void restaurantChecksUseTheContextTenantAndTheCallersBranchesOnly() {
+        withContext(TenantRole.MANAGER, false, Set.of(A1));
+
+        access.requireRestaurant(RESTAURANT);
+
+        verify(restaurants).existsByTenantIdAndId(TENANT, RESTAURANT);
+        verify(branches).existsByTenantIdAndRestaurantIdAndIdIn(TENANT, RESTAURANT, Set.of(A1));
     }
 }

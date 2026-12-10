@@ -270,6 +270,8 @@ Uses the public ordering interface as a guest; no account is required in the MVP
 | View reports | ✓ | Branch | — | — |
 | View audit log | ✓ | — | — | — |
 
+**Restaurant-level resources (decision D3).** Categories, items and modifiers belong to a restaurant, not a branch. A MANAGER with all branches may manage every restaurant of the tenant; a MANAGER restricted to branches may manage a restaurant only if at least one of their branches (in any status) belongs to it, otherwise `RESTAURANT_FORBIDDEN`. The check is `TenantAccess.requireRestaurant`, after the role check; another tenant's restaurant is `RESTAURANT_NOT_FOUND`, never 403.
+
 ### 2.6 Operating Environment
 
 The system runs in current versions of Chrome, Edge, Firefox and Safari (including iOS Safari and Android Chrome) on desktops, laptops, tablets and phones.
@@ -368,6 +370,8 @@ The system runs in current versions of Chrome, Edge, Firefox and Safari (includi
 **FR-022 – Menu Item Creation** — Authorized users shall be able to create menu items with name, description, category, base price, image, display order and active status.
 
 **FR-023 – Menu Item Management** — Authorized users shall be able to update and deactivate menu items.
+
+*Implementation notes (issue #33: FR-020–FR-023).* Categories and items live under `/tenants/{tenantId}/restaurants/{rid}` and are managed by OWNER and MANAGER within the restaurant rule of Section 2.5 (decision D3). The tenant comes from the path and the restaurant from the URL, never from a body; an item's `categoryId` must be a category of the same restaurant (BR-005, 422 `CATEGORY_NOT_FOUND`), which `fk_menu_items_category` also enforces. **Category order:** a new category is appended (highest `displayOrder` in the restaurant + 1); `PUT …/categories/order` takes every category id of the restaurant, inactive ones included, each once, and sets orders 1..n, locking the restaurant's category rows so two reorders never mix. Categories are listed by `displayOrder`, name, id. Names need not be unique (the schema has no unique constraint). **Item order:** without `displayOrder` a new item, or an item moved to another category, goes to the end of that category; other items are never shifted. **Prices:** `basePrice` is 0 or more with at most two decimals and is never rounded (ADR-06); it is always returned with two decimals. A real price change writes a `PRICE_CHANGED` audit entry with the old and new price (FR-068); no other menu action is audited, because FR-068's "availability changes" are the branch availability of FR-024. **Image URL:** until image upload (ADR-11) exists, `imageUrl` accepts only `null` (`INVALID_IMAGE_URL` otherwise). Nothing is deleted (ADR-12): categories and items are deactivated; deactivating a category leaves its items' own `isActive` unchanged, and the public menu (FR-026) hides items of inactive categories. An inactive restaurant's menu can still be read and edited.
 
 **FR-024 – Branch-Specific Item Availability** — The system shall allow menu items to be enabled or disabled per branch, including quick "sold out" toggling during service.
 
@@ -796,7 +800,12 @@ Interfaces are responsive and give clear feedback for success, validation failur
 | POST | `/tenants/{tenantId}/members/{mid}/password-reset` | Issue a password-reset link; returns `resetUrl` once (FR-075); OWNER, MANAGER within 2.5 |
 | GET/POST | `/tenants/{tenantId}/invitations?status=&page=&size=&sort=` | List (sort: `createdAt`, `email`, `expiresAt`; default `createdAt,desc`) and issue staff invitations (FR-074); OWNER, MANAGER within 2.5 |
 | POST | `/tenants/{tenantId}/invitations/{iid}/resend`, `/revoke` | Replace the link, or revoke (BR-036) |
-| CRUD | `/tenants/{tenantId}/restaurants/{rid}/categories`, `/items`, `/modifier-groups` | Menu |
+| GET/POST | `/tenants/{tenantId}/restaurants/{rid}/categories` | List (inactive included; `displayOrder`, name, id) and create categories; a new one is appended (FR-020, FR-021); OWNER, MANAGER within D3 |
+| PATCH | `/tenants/{tenantId}/restaurants/{rid}/categories/{cid}` | Rename, activate or deactivate a category (FR-021) |
+| PUT | `/tenants/{tenantId}/restaurants/{rid}/categories/order` | Reorder: `{ "orderedIds": [...] }`, every category of the restaurant once (FR-021) |
+| GET/POST | `/tenants/{tenantId}/restaurants/{rid}/items?categoryId=&active=&q=&page=&size=&sort=` | List items, inactive included (sort: `displayOrder`, `name`, `basePrice`, `updatedAt`; default: category order, item order, name) and create items (FR-022, FR-023) |
+| GET/PATCH | `/tenants/{tenantId}/restaurants/{rid}/items/{iid}` | Item detail; edit, move to another category, activate or deactivate (FR-023) |
+| CRUD | `/tenants/{tenantId}/restaurants/{rid}/modifier-groups` | Modifier groups |
 | PUT | `/tenants/{tenantId}/branches/{bid}/menu-items/{itemId}` | Branch price and availability |
 | CRUD | `/tenants/{tenantId}/branches/{bid}/tables` | Tables |
 | POST | `/tenants/{tenantId}/branches/{bid}/tables/{tid}/qr/regenerate` | New QR token |
@@ -837,6 +846,12 @@ Every error response is `application/problem+json` (ADR-13) with `type`, `title`
 | `BRANCH_NOT_FOUND` | 404 | The branch does not exist or belongs to another tenant (FR-007). Never 403 for another tenant's branch. |
 | `BRANCH_FORBIDDEN` | 403 | The branch belongs to the caller's tenant, but their membership is restricted to other branches (BR-004, FR-006). |
 | `RESTAURANT_NOT_FOUND` | 404 | The restaurant (e.g. `restaurantId` when creating a branch) does not exist or belongs to another tenant; the two cases are not distinguished. |
+| `RESTAURANT_FORBIDDEN` | 403 | The restaurant belongs to the caller's tenant, but the caller is a branch-restricted member with no branch of that restaurant (decision D3, Section 2.5). |
+| `MENU_CATEGORY_NOT_FOUND` | 404 | The category id in the path is malformed, unknown, or another restaurant's or tenant's (FR-021); the cases are not distinguished. |
+| `ITEM_NOT_FOUND` | 404 | The item id in the path is malformed, unknown, or another restaurant's or tenant's (FR-023); the cases are not distinguished. |
+| `CATEGORY_NOT_FOUND` | 422 | An item's `categoryId` in a request **body** is unknown or a category of another restaurant or tenant (BR-005); the cases are not distinguished. A category named in the URL is `MENU_CATEGORY_NOT_FOUND`. |
+| `INVALID_ORDER` | 422 | A category reorder whose `orderedIds` is not exactly the restaurant's category ids, inactive ones included, each once: an id missing, extra, unknown, another restaurant's, or repeated (FR-021). Nothing is changed. |
+| `INVALID_IMAGE_URL` | 422 | An item's `imageUrl` is not acceptable. Until image upload exists (ADR-11), any value other than `null` (FR-022). |
 | `BRANCH_CODE_TAKEN` | 409 | Creating a branch, or changing a branch's code, to a code another branch of the same tenant already uses, compared after trimming and upper-casing (FR-013). Enforced by a unique constraint, so of two simultaneous requests exactly one succeeds. Setting a branch to its own current code is not a conflict. |
 | `BRANCH_FIELD_FORBIDDEN` | 403 | A MANAGER editing a branch (`PATCH /tenants/{tenantId}/branches/{bid}`) sent a field only an OWNER may change, i.e. anything other than `serviceChargeRate`, `taxRate`, `qrOrderingEnabled` and `qrAutoAccept` (FR-073, 2.5). Nothing in the request is applied; the message names the fields. |
 | `CURRENCY_LOCKED` | 409 | Changing the tenant currency (`PATCH /tenants/{tenantId}`) once the tenant has orders (FR-072). Sending the current currency is not a change and never fails. `currencyLocked` in the tenant response shows the state in advance. |
