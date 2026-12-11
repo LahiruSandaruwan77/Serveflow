@@ -149,4 +149,18 @@ class RestaurantBranchPersistenceTest {
             .containsExactly(branchA);
         assertThat(branches.findAllByTenantIdAndRestaurantId(tenantA.getId(), restaurantB.getId())).isEmpty();
     }
+
+    /** The projection behind {@code TenantAccess#requireBranchRef}: restaurant and status, tenant-scoped. */
+    @Test
+    void findScopeReturnsRestaurantAndStatusWithinTheTenantOnly() {
+        Restaurant restaurantA = restaurants.save(new Restaurant(tenantA.getId(), "A Restaurant"));
+        Branch branchA = branches.save(new Branch(tenantA.getId(), restaurantA.getId(), "A1", "A1", "Asia/Colombo"));
+        branchA.setStatus(BranchStatus.INACTIVE);
+        em.flush();
+        em.clear();
+
+        assertThat(branches.findScope(tenantA.getId(), branchA.getId()))
+            .contains(new BranchScope(branchA.getId(), restaurantA.getId(), BranchStatus.INACTIVE));
+        assertThat(branches.findScope(tenantB.getId(), branchA.getId())).isEmpty();
+    }
 }
