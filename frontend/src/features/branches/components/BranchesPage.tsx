@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import Link from "next/link";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
 import { Fab } from "@/components/ui/Fab";
+import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StateCard } from "@/components/ui/StateCard";
 import { StatusPill } from "@/components/ui/StatusPill";
@@ -15,6 +17,7 @@ import { cn } from "@/lib/cn";
 import { formatRate } from "@/lib/rates";
 
 import { listBranches, listRestaurants, type Branch, type Restaurant } from "../api";
+import { canEditOperations } from "../branchSettings";
 import { AddBranchDialog } from "./AddBranchDialog";
 import { BranchesSkeleton } from "./BranchesSkeleton";
 
@@ -30,7 +33,7 @@ type Load =
   | { state: "ready"; branches: Branch[]; restaurants: Restaurant[] };
 
 export function BranchesPage() {
-  const { tenantId, isOwner, reportTenantError } = useTenant();
+  const { tenantId, isOwner, membership, reportTenantError } = useTenant();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogKey, setDialogKey] = useState(0);
@@ -115,7 +118,13 @@ export function BranchesPage() {
       )}
 
       {load.state === "ready" && load.branches.length > 0 && (
-        <BranchList branches={load.branches} restaurants={load.restaurants} highlight={highlight} />
+        <BranchList
+          branches={load.branches}
+          restaurants={load.restaurants}
+          highlight={highlight}
+          // OWNER and MANAGER open a branch's settings from its row (FR-073).
+          settingsHref={canEditOperations(membership.role) ? (id) => `/t/${tenantId}/branches/${id}` : undefined}
+        />
       )}
 
       {load.state === "ready" && isOwner && (
@@ -138,10 +147,13 @@ function BranchList({
   branches,
   restaurants,
   highlight,
+  settingsHref,
 }: {
   branches: Branch[];
   restaurants: Restaurant[];
   highlight: string | null;
+  /** When set, each row links to the branch's settings page. */
+  settingsHref?: (branchId: string) => string;
 }) {
   const restaurantName = (id: string) => restaurants.find((r) => r.id === id)?.name ?? "—";
   const showRestaurant = restaurants.length > 1;
@@ -154,10 +166,26 @@ function BranchList({
       {/* Phones and small tablets: name and status, code, then the two rates as large numbers. */}
       <ul className="divide-y divide-[#edf2f7] md:hidden">
         {branches.map((b) => (
-          <li key={b.id} className={cn("px-4 py-5", b.id === highlight && "bg-[#f8fbff]")}>
+          <li key={b.id} className={cn("relative px-4 py-5", b.id === highlight && "bg-[#f8fbff]")}>
             <div className="flex items-center justify-between gap-3">
-              <p className="min-w-0 truncate text-[17px] font-semibold tracking-[-0.01em] text-ink">{b.name}</p>
-              <BranchStatus status={b.status} />
+              <p className="min-w-0 truncate text-[17px] font-semibold tracking-[-0.01em] text-ink">
+                {settingsHref ? (
+                  // The link covers the whole row (::after), so the row is one large touch target.
+                  <Link
+                    href={settingsHref(b.id)}
+                    className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-[14px] focus-visible:after:ring-[3px] focus-visible:after:ring-inset focus-visible:after:ring-brand-accent/30"
+                  >
+                    {b.name}
+                    <span className="sr-only"> settings</span>
+                  </Link>
+                ) : (
+                  b.name
+                )}
+              </p>
+              <span className="flex shrink-0 items-center gap-2">
+                <BranchStatus status={b.status} />
+                {settingsHref && <Icon name="chevronRight" size={18} className="text-[#94a3b8]" />}
+              </span>
             </div>
             <p className="mt-1 truncate text-sm text-muted">
               {b.code}
@@ -183,6 +211,11 @@ function BranchList({
             <th scope="col" className="h-10 px-4 text-right font-bold">Service charge</th>
             <th scope="col" className="h-10 px-4 text-right font-bold">Tax</th>
             <th scope="col" className="h-10 px-4 font-bold">Status</th>
+            {settingsHref && (
+              <th scope="col" className="h-10 w-px px-4">
+                <span className="sr-only">Settings</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -204,6 +237,18 @@ function BranchList({
               <td className="px-4">
                 <BranchStatus status={b.status} />
               </td>
+              {settingsHref && (
+                <td className="px-4 text-right">
+                  <Link
+                    href={settingsHref(b.id)}
+                    aria-label={`${b.name} settings`}
+                    className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-[10px] px-2.5 text-[13px] font-semibold text-brand transition-colors hover:bg-brand-subtle focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 pointer-coarse:min-h-11"
+                  >
+                    Settings
+                    <Icon name="chevronRight" size={15} />
+                  </Link>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
