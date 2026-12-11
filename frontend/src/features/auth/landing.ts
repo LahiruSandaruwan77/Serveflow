@@ -1,3 +1,4 @@
+import { isPublicAuthPath } from "./publicPaths";
 import type { Me } from "./types";
 
 /**
@@ -26,4 +27,49 @@ export function safeNext(next: string | null | undefined): string | null {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return null;
   if (/^\/(login|register)(\/|\?|$)/.test(next)) return null;
   return next;
+}
+
+/** The change-password page (FR-071). */
+export const CHANGE_PASSWORD_PATH = "/account/password";
+
+const isChangePasswordPath = (path: string) => /^\/account\/password(?:[/?#]|$)/.test(path);
+
+/** `/account/password`, with `?next=` when `next` is a safe page other than this one. */
+export function changePasswordHref(next: string | null | undefined): string {
+  const target = safeNext(next);
+  return target && !isChangePasswordPath(target)
+    ? `${CHANGE_PASSWORD_PATH}?next=${encodeURIComponent(target)}`
+    : CHANGE_PASSWORD_PATH;
+}
+
+/**
+ * Forced password change (FR-071): where a user flagged `mustChangePassword` must go instead of
+ * `path` (pathname plus search), or `null` when they may stay. The change page itself and the
+ * public link pages are allowed; every other page is held until the password is changed.
+ */
+export function forcedPasswordRedirect(me: Me | null, path: string): string | null {
+  if (!me?.mustChangePassword) return null;
+  if (isChangePasswordPath(path) || isPublicAuthPath(path.split(/[?#]/, 1)[0])) return null;
+  return changePasswordHref(path);
+}
+
+/**
+ * Where to go after a password change: the safe `?next=` page (never the change page again),
+ * else the user's landing. The workspace picker and the "no access" screen live on /login.
+ */
+export function afterPasswordChange(me: Me, next: string | null | undefined): string {
+  const target = safeNext(next);
+  if (target && !isChangePasswordPath(target)) return target;
+  const landing = landingFor(me);
+  return landing.kind === "redirect" ? landing.href : "/login";
+}
+
+/** Success banners on /login, chosen by `?notice=`. Unknown values show nothing. */
+const LOGIN_NOTICES: Record<string, string> = {
+  "password-reset": "Your password was updated. Log in with your new password.",
+  joined: "You've joined. Log in to continue.",
+};
+
+export function loginNotice(notice: string | null | undefined): string | null {
+  return (notice && Object.hasOwn(LOGIN_NOTICES, notice) && LOGIN_NOTICES[notice]) || null;
 }
