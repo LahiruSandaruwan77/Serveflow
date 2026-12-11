@@ -18,7 +18,7 @@ import { Logo } from "@/components/ui/Logo";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StateCard } from "@/components/ui/StateCard";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { MustChangePasswordNotice } from "@/features/auth/components/MustChangePasswordNotice";
+import { changePasswordHref, forcedPasswordRedirect } from "@/features/auth/landing";
 import type { Me, Membership } from "@/features/auth/types";
 import { ApiError } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
@@ -64,6 +64,8 @@ export function TenantShell({ tenantId, children }: { tenantId: string; children
   const { status, me, logout, retry } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  // A temporary password holds the user on the change page until it is replaced (FR-071).
+  const mustChangePassword = status === "authenticated" && Boolean(me?.mustChangePassword);
 
   // No session: go to login and come back here afterwards. After an explicit logout, no `next`.
   useEffect(() => {
@@ -71,7 +73,15 @@ export function TenantShell({ tenantId, children }: { tenantId: string; children
     if (status === "signed-out") router.replace("/login");
   }, [status, pathname, router]);
 
-  if (status === "loading" || status === "anonymous" || status === "signed-out") return <ShellLoading tenantId={tenantId} />;
+  useEffect(() => {
+    if (!mustChangePassword) return;
+    const href = forcedPasswordRedirect(me, window.location.pathname + window.location.search);
+    if (href) router.replace(href);
+  }, [mustChangePassword, me, router]);
+
+  if (status === "loading" || status === "anonymous" || status === "signed-out" || mustChangePassword) {
+    return <ShellLoading tenantId={tenantId} />;
+  }
   if (status === "unavailable" || !me) {
     return (
       <BlockedPage>
@@ -120,6 +130,8 @@ function ActiveShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { reloadMe } = useAuth();
   const isDesktop = useIsDesktop();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [blocked, setBlocked] = useState<Blocked | null>(null);
@@ -190,11 +202,20 @@ function ActiveShell({
     };
   }, [drawerVisible]);
 
-  const reportTenantError = useCallback((error: unknown) => {
-    const kind = error instanceof ApiError && error.code ? TENANT_ERRORS[error.code] : undefined;
-    if (kind) setBlocked(kind);
-    return Boolean(kind);
-  }, []);
+  const reportTenantError = useCallback(
+    (error: unknown) => {
+      // The server says the password must change first (FR-071), though `me` may not know yet.
+      if (error instanceof ApiError && error.code === "PASSWORD_CHANGE_REQUIRED") {
+        void reloadMe().catch(() => undefined);
+        router.replace(changePasswordHref(window.location.pathname + window.location.search));
+        return true;
+      }
+      const kind = error instanceof ApiError && error.code ? TENANT_ERRORS[error.code] : undefined;
+      if (kind) setBlocked(kind);
+      return Boolean(kind);
+    },
+    [reloadMe, router],
+  );
 
   const context = useMemo<TenantContextValue>(
     () => ({ tenantId, membership, me, isOwner: membership.role === "OWNER", reportTenantError }),
@@ -272,7 +293,6 @@ function ActiveShell({
             className="min-h-[calc(100dvh-56px)] rounded-t-[var(--sf-dashboard-canvas-radius)] bg-canvas px-4 pb-[calc(env(safe-area-inset-bottom)+7.5rem)] pt-5 desk:pb-16 outline-none sm:min-h-[calc(100dvh-64px)] sm:px-6 sm:pt-7 desk:min-h-[calc(100dvh-72px)] desk:rounded-tr-none desk:px-8 desk:pt-8"
           >
             <div className="mx-auto w-full max-w-[var(--sf-dashboard-content-max)]">
-              {me.mustChangePassword && <MustChangePasswordNotice className="mb-5" />}
               {children}
             </div>
           </main>

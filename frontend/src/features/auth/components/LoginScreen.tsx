@@ -12,7 +12,14 @@ import { ApiError } from "@/lib/api/client";
 import { errorMessage, fieldErrors } from "@/lib/api/problem";
 
 import { useAuth } from "../AuthProvider";
-import { landingFor, safeNext, type Landing } from "../landing";
+import {
+  CHANGE_PASSWORD_PATH,
+  forcedPasswordRedirect,
+  landingFor,
+  loginNotice,
+  safeNext,
+  type Landing,
+} from "../landing";
 import type { Me } from "../types";
 import { AuthSwitchLink, useAuthFramePlain } from "./AuthFrame";
 import { AuthHeading, AuthLoading } from "./AuthLayout";
@@ -34,14 +41,17 @@ function validate(values: Values): Errors {
 
 function destination(me: Me, next: string | null): Landing {
   const target = safeNext(next);
-  return target ? { kind: "redirect", href: target } : landingFor(me);
+  // A user with a temporary password is held on the change page first (FR-071).
+  if (target) return { kind: "redirect", href: forcedPasswordRedirect(me, target) ?? target };
+  if (me.mustChangePassword) return { kind: "redirect", href: CHANGE_PASSWORD_PATH };
+  return landingFor(me);
 }
 
 /**
  * `/login` (FR-001, FR-003, FR-070). Ported from design/demo-ui AUTH-01 and AUTH-06. Renders the
  * form only; `AuthFrame` (the (auth) layout) draws the dark panel, phone band and tablet card.
  */
-export function LoginScreen({ next }: { next: string | null }) {
+export function LoginScreen({ next, notice }: { next: string | null; notice?: string | null }) {
   const { status, me, login, logout } = useAuth();
   const router = useRouter();
 
@@ -56,15 +66,20 @@ export function LoginScreen({ next }: { next: string | null }) {
   if (redirectTo) return <AuthLoading label="Opening Serveflow…" />;
   if (me && landing?.kind === "choose-tenant") return <ChooseWorkspace me={me} onLogout={logout} />;
   if (me && landing?.kind === "no-access") return <NoRestaurantAccess onLogout={logout} />;
-  return <LoginForm onLogin={login} sessionUnavailable={status === "unavailable"} />;
+  return (
+    <LoginForm onLogin={login} sessionUnavailable={status === "unavailable"} notice={loginNotice(notice)} />
+  );
 }
 
 function LoginForm({
   onLogin,
   sessionUnavailable,
+  notice,
 }: {
   onLogin: (email: string, password: string) => Promise<Me>;
   sessionUnavailable: boolean;
+  /** Success banner after a password reset or joining a team. */
+  notice: string | null;
 }) {
   const [values, setValues] = useState<Values>({ email: "", password: "" });
   const [errors, setErrors] = useState<Errors>({});
@@ -107,6 +122,7 @@ function LoginForm({
     <>
       <AuthHeading title="Welcome back" />
       <form onSubmit={submit} noValidate className="sf-stagger flex flex-col gap-4">
+        {notice && !formError && <FormAlert tone="success">{notice}</FormAlert>}
         <FormAlert tone="error">{formError}</FormAlert>
         {sessionUnavailable && !formError && (
           <FormAlert tone="warning">We couldn&apos;t check your saved session. You can still sign in.</FormAlert>

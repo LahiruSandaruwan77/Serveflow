@@ -16,7 +16,8 @@ export interface TenantContextValue {
   /**
    * Pages call this when an API call returns a tenant-level error (`TENANT_NOT_FOUND`,
    * `TENANT_SUSPENDED`, `MEMBERSHIP_INACTIVE`), so the shell can replace the page with an
-   * explanation. Returns true when the error was one of those.
+   * explanation, or `PASSWORD_CHANGE_REQUIRED`, which sends the user to the change-password page
+   * (FR-071). Returns true when the error was one of those.
    */
   reportTenantError: (error: unknown) => boolean;
 }
