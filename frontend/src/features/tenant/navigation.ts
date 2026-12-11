@@ -33,6 +33,7 @@ const owner: NavGroup[] = [
   {
     label: "Restaurant management",
     items: [
+      { label: "Restaurants", icon: "store", path: "/restaurants" },
       { label: "Branches", icon: "store", path: "/branches" },
       { label: "Menu", icon: "layers" },
       { label: "Tables & QR", icon: "grid" },
@@ -46,6 +47,7 @@ const owner: NavGroup[] = [
       { label: "Audit Logs", icon: "shield" },
     ],
   },
+  { label: "Administration", items: [{ label: "Settings", icon: "layers", path: "/settings" }] },
 ];
 
 const manager: NavGroup[] = [
@@ -60,6 +62,7 @@ const manager: NavGroup[] = [
   {
     label: "Branch management",
     items: [
+      // Each branch's settings (FR-073) open from the Branches page.
       { label: "Branches", icon: "store", path: "/branches" },
       { label: "Menu", icon: "layers" },
       { label: "Tables & QR", icon: "grid" },
@@ -91,7 +94,8 @@ export function navFor(role: TenantRole): NavGroup[] {
 /*
  * Bottom bar (phones and tablets): up to four working pages, then "More" (the drawer). Pages are
  * picked by how often each role uses them; pages that are not built yet are skipped and the next
- * working page fills the slot, so the bar grows as milestones land.
+ * working page fills the slot, so the bar grows as milestones land. Pages not in the role's list
+ * (settings, restaurants) stay in the drawer.
  */
 export const BOTTOM_NAV_SLOTS = 4;
 
@@ -105,7 +109,7 @@ const bottomPriority: Record<TenantRole, string[]> = {
 export function bottomNavFor(role: TenantRole): NavItem[] {
   const working = navFor(role)
     .flatMap((group) => group.items)
-    .filter((item) => item.path !== undefined);
+    .filter((item) => item.path !== undefined && bottomPriority[role].includes(item.label));
   const rank = (item: NavItem) => {
     const i = bottomPriority[role].indexOf(item.label);
     return i === -1 ? Number.MAX_SAFE_INTEGER : i;
@@ -116,6 +120,9 @@ export function bottomNavFor(role: TenantRole): NavItem[] {
 /** Page title for the header, from the path under /t/{tenantId}. */
 export function pageTitle(subPath: string): string {
   if (subPath === "" || subPath === "/") return "Dashboard";
+  if (/^\/branches\/[^/]+/.test(subPath)) return "Branch settings";
   if (subPath.startsWith("/branches")) return "Branches";
+  if (subPath.startsWith("/restaurants")) return "Restaurants";
+  if (subPath.startsWith("/settings")) return "Business settings";
   return "Serveflow";
 }
