@@ -39,7 +39,7 @@ const owner: NavGroup[] = [
       { label: "Tables & QR", icon: "grid" },
     ],
   },
-  { label: "People", items: [{ label: "Staff", icon: "user" }] },
+  { label: "People", items: [{ label: "Staff", icon: "user", path: "/staff" }] },
   {
     label: "Analytics",
     items: [
@@ -68,7 +68,7 @@ const manager: NavGroup[] = [
       { label: "Tables & QR", icon: "grid" },
     ],
   },
-  { label: "People", items: [{ label: "Staff", icon: "user" }] },
+  { label: "People", items: [{ label: "Staff", icon: "user", path: "/staff" }] },
   { label: "Analytics", items: [{ label: "Branch Reports", icon: "layers" }] },
 ];
 
@@ -100,8 +100,8 @@ export function navFor(role: TenantRole): NavGroup[] {
 export const BOTTOM_NAV_SLOTS = 4;
 
 const bottomPriority: Record<TenantRole, string[]> = {
-  OWNER: ["Dashboard", "Orders", "Menu", "Point of Sale", "Tables & QR", "Branches"],
-  MANAGER: ["Dashboard", "Orders", "Point of Sale", "Menu", "Tables & QR", "Branches"],
+  OWNER: ["Dashboard", "Orders", "Menu", "Point of Sale", "Tables & QR", "Branches", "Staff"],
+  MANAGER: ["Dashboard", "Orders", "Point of Sale", "Menu", "Tables & QR", "Branches", "Staff"],
   CASHIER: ["Point of Sale", "Orders", "Dashboard", "Branches"],
   KITCHEN_STAFF: ["Kitchen Display", "Dashboard", "Branches"],
 };
@@ -124,5 +124,6 @@ export function pageTitle(subPath: string): string {
   if (subPath.startsWith("/branches")) return "Branches";
   if (subPath.startsWith("/restaurants")) return "Restaurants";
   if (subPath.startsWith("/settings")) return "Business settings";
+  if (subPath.startsWith("/staff")) return "Staff";
   return "Serveflow";
 }

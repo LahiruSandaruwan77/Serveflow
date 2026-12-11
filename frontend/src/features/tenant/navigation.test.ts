@@ -13,7 +13,8 @@ const working = (role: TenantRole) =>
 
 describe("bottomNavFor", () => {
   it("lists only working pages, in the role's priority order", () => {
-    expect(bottomNavFor("OWNER").map((i) => i.label)).toEqual(["Dashboard", "Branches"]);
+    expect(bottomNavFor("OWNER").map((i) => i.label)).toEqual(["Dashboard", "Branches", "Staff"]);
+    expect(bottomNavFor("MANAGER").map((i) => i.label)).toEqual(["Dashboard", "Branches", "Staff"]);
     expect(bottomNavFor("CASHIER").map((i) => i.label)).toEqual(["Dashboard", "Branches"]);
   });
 
@@ -66,8 +67,21 @@ describe("pageTitle", () => {
     ["/branches/b1", "Branch settings"],
     ["/restaurants", "Restaurants"],
     ["/settings", "Business settings"],
+    ["/staff", "Staff"],
     ["/unknown", "Serveflow"],
   ])("titles %s as %s", (path, title) => {
     expect(pageTitle(path)).toBe(title);
+  });
+});
+
+describe("staff navigation by role (FR-015–FR-018, SRS 2.5)", () => {
+  it.each(["OWNER", "MANAGER"] as const)("gives %s the Staff page", (role) => {
+    expect(working(role)).toContainEqual(["Staff", "/staff"]);
+  });
+
+  it.each(["CASHIER", "KITCHEN_STAFF"] as const)("shows %s no Staff entry", (role) => {
+    const labels = navFor(role).flatMap((g) => g.items.map((i) => i.label));
+    expect(labels).not.toContain("Staff");
+    expect(bottomNavFor(role).map((i) => i.label)).not.toContain("Staff");
   });
 });

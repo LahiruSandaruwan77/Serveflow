@@ -66,6 +66,18 @@ describe("problem helpers (ADR-13, NFR-021)", () => {
     "RESTAURANT_HAS_ACTIVE_BRANCHES",
     "BRANCH_HAS_OPEN_ORDERS",
     "BRANCH_FIELD_FORBIDDEN",
+    "LAST_OWNER",
+    "CANNOT_MODIFY_SELF",
+    "MEMBER_OUT_OF_SCOPE",
+    "ROLE_NOT_ALLOWED",
+    "BRANCH_ASSIGNMENT_REQUIRED",
+    "USER_ACCOUNT_INACTIVE",
+    "MEMBER_NOT_FOUND",
+    "MEMBER_NOT_ACTIVE",
+    "USER_IN_MULTIPLE_TENANTS",
+    "INVITATION_PENDING",
+    "INVITATION_NOT_PENDING",
+    "INVITATION_OUT_OF_SCOPE",
   ])("has its own message for %s, never the raw detail", (code) => {
     const message = errorMessage(new ApiError({ status: 400, code, detail: "raw detail" }));
     expect(message).not.toBe("raw detail");
@@ -75,5 +87,14 @@ describe("problem helpers (ADR-13, NFR-021)", () => {
     expect(errorMessage(new ApiError({ status: 410, code: "RESET_LINK_INVALID" }))).toBe(
       "This link is no longer valid. Ask your manager for a new one.",
     );
+  });
+
+  it("words staff errors for the staff page", () => {
+    const err = (code: string) => new ApiError({ status: 409, code });
+    expect(errorMessage(err("ALREADY_A_MEMBER"), "staff")).toBe("This person is already on your team.");
+    expect(errorMessage(err("BRANCH_NOT_FOUND"), "staff")).toMatch(/branch you chose/);
+    expect(errorMessage(err("BRANCH_NOT_FOUND"))).toMatch(/doesn't exist/);
+    expect(errorMessage(err("LAST_OWNER"), "staff")).toBe("A restaurant must keep at least one active owner.");
+    expect(errorMessage(err("INVITATION_PENDING"), "staff")).toMatch(/Use Resend on the Invitations tab/);
   });
 });

@@ -40,6 +40,22 @@ const messages: Record<string, string> = {
   ACCOUNT_EXISTS_LOGIN_REQUIRED: "This email already has a Serveflow account. Log in to join.",
   ALREADY_A_MEMBER: "This person is already an active member of this business.",
   BRANCH_NO_LONGER_ACTIVE: "A branch in this invitation has been closed. Ask for a new invitation.",
+  // Staff members and invitations, inviter side (FR-016–FR-019, FR-074, FR-075, SRS 2.5).
+  LAST_OWNER: "A restaurant must keep at least one active owner.",
+  CANNOT_MODIFY_SELF: "You can't change your own access. To change your password, use Change password.",
+  MEMBER_OUT_OF_SCOPE: "You can't manage this person. Managers manage only cashiers and kitchen staff in their own branches.",
+  ROLE_NOT_ALLOWED: "Managers can give only the Cashier and Kitchen staff roles.",
+  BRANCH_ASSIGNMENT_REQUIRED: "Choose at least one branch, or give access to all branches.",
+  USER_ACCOUNT_INACTIVE: "This person's Serveflow account is deactivated, so their access can't be turned back on here.",
+  MEMBER_NOT_FOUND: "This team member couldn't be found. The list has been refreshed.",
+  MEMBER_NOT_ACTIVE: "This person's access is deactivated. Reactivate them before creating a reset link.",
+  USER_IN_MULTIPLE_TENANTS:
+    "This person also belongs to another restaurant, so a reset link can't be created here. They can change their own password after logging in.",
+  INVITATION_PENDING:
+    "There is already a pending invitation for this email. Use Resend on the Invitations tab for a new link.",
+  INVITATION_NOT_PENDING: "This invitation was already used, revoked or expired.",
+  INVITATION_OUT_OF_SCOPE:
+    "You can't change this invitation. Managers manage only invitations for cashiers and kitchen staff in their own branches.",
   INTERNAL_ERROR: "Something went wrong on our side. Try again in a moment.",
 };
 
@@ -47,11 +63,17 @@ const messages: Record<string, string> = {
  * Where the message is shown, for the few codes whose plain-words meaning depends on it. The
  * default wording fits every other screen.
  */
-export type MessageContext = "sign-in" | "password-change" | "invitation-accept";
+export type MessageContext = "sign-in" | "password-change" | "invitation-accept" | "staff";
 
 const contextMessages: Partial<Record<MessageContext, Record<string, string>>> = {
   "invitation-accept": {
     ALREADY_A_MEMBER: "You're already a member of this business. Open your dashboard to continue.",
+  },
+  // The staff page: a branch or invitation named in a form or list, not in a link.
+  staff: {
+    ALREADY_A_MEMBER: "This person is already on your team.",
+    BRANCH_NOT_FOUND: "A branch you chose was closed or no longer exists. The branch list has been refreshed.",
+    INVITATION_NOT_FOUND: "This invitation no longer exists. The list has been refreshed.",
   },
 };
 
