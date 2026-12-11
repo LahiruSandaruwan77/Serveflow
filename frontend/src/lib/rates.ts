@@ -23,6 +23,17 @@ export function percentToRate(input: string): number | null {
   return Number((hundredths / 10000).toFixed(4));
 }
 
+/**
+ * A fraction from the API as the text a percentage field shows: 0.1825 → "18.25", 0.1 → "10",
+ * 0.075 → "7.5", 0 → "0". Rounds to 2 decimals first, so float noise (0.075 × 100 is
+ * 7.499999…) never reaches the form.
+ */
+export function rateToPercent(rate: number | string | null | undefined): string {
+  const n = Number(rate ?? 0);
+  if (!Number.isFinite(n)) return "";
+  return String(Number((n * 100).toFixed(2)));
+}
+
 /** 0.1825 → "18.25%", 0.1 → "10%". */
 export function formatRate(rate: number | string | null | undefined): string {
   const n = Number(rate ?? 0);

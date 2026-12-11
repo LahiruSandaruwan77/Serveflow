@@ -1,5 +1,8 @@
 import { Skeleton } from "@/components/ui/Skeleton";
 import { BranchesSkeleton } from "@/features/branches/components/BranchesSkeleton";
+import { BranchSettingsSkeleton } from "@/features/branches/components/BranchSettingsSkeleton";
+import { RestaurantsSkeleton } from "@/features/restaurants/components/RestaurantsSkeleton";
+import { SettingsFormSkeleton } from "@/features/settings/components/SettingsFormSkeleton";
 
 /**
  * Loading state shaped like the dashboard home (welcome title, setup checklist, orders card).
@@ -38,6 +41,9 @@ export function DashboardSkeleton() {
 
 /** The skeleton for the page at `subPath` (under /t/{tenantId}). */
 export function PageSkeleton({ subPath }: { subPath: string }) {
+  if (/^\/branches\/[^/]+/.test(subPath)) return <BranchSettingsSkeleton />;
   if (subPath.startsWith("/branches")) return <BranchesSkeleton withHeader />;
+  if (subPath.startsWith("/restaurants")) return <RestaurantsSkeleton withHeader />;
+  if (subPath.startsWith("/settings")) return <SettingsFormSkeleton label="Loading business settings" />;
   return <DashboardSkeleton />;
 }

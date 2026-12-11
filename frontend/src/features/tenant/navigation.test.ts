@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { BOTTOM_NAV_SLOTS, bottomNavFor, navFor } from "./navigation";
+import type { TenantRole } from "@/features/auth/types";
+
+import { BOTTOM_NAV_SLOTS, bottomNavFor, navFor, pageTitle } from "./navigation";
+
+const ROLES: TenantRole[] = ["OWNER", "MANAGER", "CASHIER", "KITCHEN_STAFF"];
+const working = (role: TenantRole) =>
+  navFor(role)
+    .flatMap((g) => g.items)
+    .filter((i) => i.path !== undefined)
+    .map((i) => [i.label, i.path]);
 
 describe("bottomNavFor", () => {
   it("lists only working pages, in the role's priority order", () => {
@@ -18,5 +27,47 @@ describe("bottomNavFor", () => {
   it("keeps every bottom item reachable from the full navigation", () => {
     const all = navFor("MANAGER").flatMap((g) => g.items);
     for (const item of bottomNavFor("MANAGER")) expect(all).toContain(item);
+  });
+});
+
+describe("settings navigation by role (FR-011, FR-072, SRS 2.5)", () => {
+  it("gives the OWNER Settings and Restaurants as working pages", () => {
+    expect(working("OWNER")).toEqual(
+      expect.arrayContaining([
+        ["Settings", "/settings"],
+        ["Restaurants", "/restaurants"],
+      ]),
+    );
+  });
+
+  it.each(["MANAGER", "CASHIER", "KITCHEN_STAFF"] as const)("shows %s neither Settings nor Restaurants", (role) => {
+    const labels = navFor(role).flatMap((g) => g.items.map((i) => i.label));
+    expect(labels).not.toContain("Settings");
+    expect(labels).not.toContain("Restaurants");
+  });
+
+  it("lets OWNER and MANAGER reach branch settings through Branches", () => {
+    for (const role of ["OWNER", "MANAGER"] as const) expect(working(role)).toContainEqual(["Branches", "/branches"]);
+  });
+
+  it("keeps Settings and Restaurants in the drawer, not the bottom bar", () => {
+    for (const role of ROLES) {
+      const labels = bottomNavFor(role).map((i) => i.label);
+      expect(labels).not.toContain("Settings");
+      expect(labels).not.toContain("Restaurants");
+    }
+  });
+});
+
+describe("pageTitle", () => {
+  it.each([
+    ["", "Dashboard"],
+    ["/branches", "Branches"],
+    ["/branches/b1", "Branch settings"],
+    ["/restaurants", "Restaurants"],
+    ["/settings", "Business settings"],
+    ["/unknown", "Serveflow"],
+  ])("titles %s as %s", (path, title) => {
+    expect(pageTitle(path)).toBe(title);
   });
 });

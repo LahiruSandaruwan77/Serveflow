@@ -61,6 +61,11 @@ describe("problem helpers (ADR-13, NFR-021)", () => {
     "ACCOUNT_EXISTS_LOGIN_REQUIRED",
     "ALREADY_A_MEMBER",
     "BRANCH_NO_LONGER_ACTIVE",
+    "RESTAURANT_FORBIDDEN",
+    "CURRENCY_LOCKED",
+    "RESTAURANT_HAS_ACTIVE_BRANCHES",
+    "BRANCH_HAS_OPEN_ORDERS",
+    "BRANCH_FIELD_FORBIDDEN",
   ])("has its own message for %s, never the raw detail", (code) => {
     const message = errorMessage(new ApiError({ status: 400, code, detail: "raw detail" }));
     expect(message).not.toBe("raw detail");

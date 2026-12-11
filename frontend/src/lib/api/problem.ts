@@ -21,6 +21,12 @@ const messages: Record<string, string> = {
   BRANCH_FORBIDDEN: "You aren't assigned to this branch.",
   RESTAURANT_NOT_FOUND: "That restaurant couldn't be found. Choose another one.",
   BRANCH_CODE_TAKEN: "Another branch already uses this code.",
+  RESTAURANT_FORBIDDEN: "You aren't assigned to a branch of this restaurant.",
+  // Business, restaurant and branch settings (FR-011–FR-013, FR-072, FR-073).
+  CURRENCY_LOCKED: "Currency can't change once the restaurant has orders.",
+  RESTAURANT_HAS_ACTIVE_BRANCHES: "Deactivate this restaurant's branches first.",
+  BRANCH_HAS_OPEN_ORDERS: "This branch still has open orders. Finish or cancel open orders first.",
+  BRANCH_FIELD_FORBIDDEN: "Managers can change only the service charge, tax and QR settings of a branch.",
   // Password change, forced change and reset links (FR-071, FR-075).
   CURRENT_PASSWORD_INCORRECT: "That isn't your current password. Check it and try again.",
   PASSWORD_UNCHANGED: "Choose a password that's different from your current one.",
