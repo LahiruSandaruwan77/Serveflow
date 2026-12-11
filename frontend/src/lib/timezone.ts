@@ -41,3 +41,19 @@ const noSubscribe = () => () => {};
 export function useDeviceTimeZone(): string {
   return useSyncExternalStore(noSubscribe, deviceTimeZone, () => DEFAULT_TIME_ZONE);
 }
+
+/**
+ * A date and time for people, e.g. "14 Dec 2026, 3:30 pm", in `timeZone` (the viewer's own zone
+ * when omitted). Used for link expiry times (FR-074, FR-075).
+ */
+export function formatDateTime(iso: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone,
+  }).format(new Date(iso));
+}
