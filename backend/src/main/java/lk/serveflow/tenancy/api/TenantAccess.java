@@ -39,6 +39,20 @@ public interface TenantAccess {
     void requireBranch(UUID branchId);
 
     /**
+     * The same checks as {@link #requireBranch}, in the same order, and then the branch's restaurant and
+     * status, read in the same query, so a module can scope its own data to the branch's restaurant
+     * (e.g. BR-006) without reading tenancy's tables. An INACTIVE branch passes the checks; its
+     * {@link BranchRef#active()} is {@code false}. Does not check the role; call {@link #requireRole}
+     * first where the operation needs one.
+     *
+     * @throws BranchNotFoundException  404 {@code BRANCH_NOT_FOUND} if the branch does not exist or
+     *                                  belongs to another tenant (the two are not distinguished, FR-007)
+     * @throws BranchForbiddenException 403 {@code BRANCH_FORBIDDEN} if it is a branch of this tenant
+     *                                  that the caller is not assigned to
+     */
+    BranchRef requireBranchRef(UUID branchId);
+
+    /**
      * Checks that {@code restaurantId} is a restaurant of the current tenant that the caller may work on
      * (decision D3, used for restaurant-level resources such as the menu, FR-020–FR-023). OWNER and
      * all-branches memberships pass for every restaurant of the tenant; a branch-restricted membership

@@ -5,12 +5,15 @@ import java.util.UUID;
 import lk.serveflow.shared.exception.ForbiddenException;
 import lk.serveflow.tenancy.api.BranchForbiddenException;
 import lk.serveflow.tenancy.api.BranchNotFoundException;
+import lk.serveflow.tenancy.api.BranchRef;
 import lk.serveflow.tenancy.api.RestaurantForbiddenException;
 import lk.serveflow.tenancy.api.RestaurantNotFoundException;
 import lk.serveflow.tenancy.api.TenantAccess;
 import lk.serveflow.tenancy.api.TenantContext;
 import lk.serveflow.tenancy.api.TenantRole;
+import lk.serveflow.tenancy.internal.model.BranchStatus;
 import lk.serveflow.tenancy.internal.repository.BranchRepository;
+import lk.serveflow.tenancy.internal.repository.BranchScope;
 import lk.serveflow.tenancy.internal.repository.RestaurantRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.RequestAttributes;
@@ -68,6 +71,24 @@ public class TenantAccessService implements TenantAccess {
         if (!context.canAccessBranch(branchId)) {
             throw new BranchForbiddenException();
         }
+    }
+
+    /**
+     * As {@link #check}, from one projection query that also gives the restaurant and status: existence in
+     * the tenant first (404, FR-007), then the caller's branches (403, BR-004).
+     */
+    @Override
+    public BranchRef requireBranchRef(UUID branchId) {
+        TenantContext context = current();
+        BranchScope branch = branchId == null ? null
+            : branches.findScope(context.tenantId(), branchId).orElse(null);
+        if (branch == null) {
+            throw new BranchNotFoundException();
+        }
+        if (!context.canAccessBranch(branchId)) {
+            throw new BranchForbiddenException();
+        }
+        return new BranchRef(branch.id(), branch.restaurantId(), branch.status() == BranchStatus.ACTIVE);
     }
 
     /**

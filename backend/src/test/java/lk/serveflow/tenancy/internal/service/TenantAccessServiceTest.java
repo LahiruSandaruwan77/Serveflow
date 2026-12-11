@@ -11,17 +11,21 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 import lk.serveflow.shared.exception.ForbiddenException;
 import lk.serveflow.tenancy.api.BranchForbiddenException;
 import lk.serveflow.tenancy.api.BranchNotFoundException;
+import lk.serveflow.tenancy.api.BranchRef;
 import lk.serveflow.tenancy.api.RestaurantForbiddenException;
 import lk.serveflow.tenancy.api.RestaurantNotFoundException;
 import lk.serveflow.tenancy.api.TenantContext;
 import lk.serveflow.tenancy.api.TenantRole;
+import lk.serveflow.tenancy.internal.model.BranchStatus;
 import lk.serveflow.tenancy.internal.repository.BranchRepository;
+import lk.serveflow.tenancy.internal.repository.BranchScope;
 import lk.serveflow.tenancy.internal.repository.RestaurantRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -161,6 +165,63 @@ class TenantAccessServiceTest {
         access.requireBranch(A1);
 
         verify(branches).existsByTenantIdAndId(TENANT, A1);
+    }
+
+    // ------------------------------------------------------- requireBranchRef
+
+    private void withBranchScopes() {
+        when(branches.findScope(TENANT, A1)).thenReturn(Optional.of(new BranchScope(A1, RESTAURANT, BranchStatus.ACTIVE)));
+        when(branches.findScope(TENANT, A2))
+            .thenReturn(Optional.of(new BranchScope(A2, OTHER_RESTAURANT, BranchStatus.INACTIVE)));
+        when(branches.findScope(TENANT, OTHER_TENANTS_BRANCH)).thenReturn(Optional.empty());
+    }
+
+    @Test
+    void requireBranchRefReturnsTheRestaurantAndStatusOfAnAssignedBranch() {
+        withContext(TenantRole.KITCHEN_STAFF, false, Set.of(A1));
+        withBranchScopes();
+
+        assertThat(access.requireBranchRef(A1)).isEqualTo(new BranchRef(A1, RESTAURANT, true));
+    }
+
+    @Test
+    void requireBranchRefReturnsAnInactiveBranchWithActiveFalse() {
+        withContext(TenantRole.OWNER, true, Set.of());
+        withBranchScopes();
+
+        assertThat(access.requireBranchRef(A2)).isEqualTo(new BranchRef(A2, OTHER_RESTAURANT, false));
+    }
+
+    @Test
+    void requireBranchRefRejectsAnUnassignedBranchWith403_BR004() {
+        withContext(TenantRole.CASHIER, false, Set.of(A1));
+        withBranchScopes();
+
+        assertThatThrownBy(() -> access.requireBranchRef(A2))
+            .isInstanceOf(BranchForbiddenException.class)
+            .extracting("code").isEqualTo("BRANCH_FORBIDDEN");
+    }
+
+    @Test
+    void requireBranchRefRejectsAnotherTenantsBranchWith404NeverForbidden_FR007() {
+        withContext(TenantRole.CASHIER, false, Set.of(A1));
+        withBranchScopes();
+
+        assertThatThrownBy(() -> access.requireBranchRef(OTHER_TENANTS_BRANCH))
+            .isInstanceOf(BranchNotFoundException.class)
+            .extracting("code").isEqualTo("BRANCH_NOT_FOUND");
+    }
+
+    @Test
+    void requireBranchRefWithNullIs404WithoutAQueryAndUsesTheContextTenantOnly() {
+        withContext(TenantRole.OWNER, true, Set.of());
+        withBranchScopes();
+
+        assertThatThrownBy(() -> access.requireBranchRef(null)).isInstanceOf(BranchNotFoundException.class);
+        verify(branches, never()).findScope(any(), any());
+
+        access.requireBranchRef(A1);
+        verify(branches).findScope(TENANT, A1);
     }
 
     // ------------------------------------------------------ requireRestaurant (D3)

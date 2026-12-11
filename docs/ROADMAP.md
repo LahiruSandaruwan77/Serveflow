@@ -36,7 +36,7 @@ Decide first: **AD-20** email provider for invitation and reset emails (links ca
 - [x] **A:** Categories and items (FR-020–FR-023) — #33 (API; the menu screens come with the frontend work)
 - [ ] **A:** Image upload to object storage (FR-022, ADR-11)
 - [x] **A:** Modifier groups, options, assignment (FR-076–FR-078) — #34 (API; FR-079 selection validation comes with ordering in M4)
-- [ ] **A:** Branch price and availability, "sold out" toggle (FR-024, FR-025)
+- [x] **A:** Branch price and availability, "sold out" toggle (FR-024, FR-025) — #35 (API and the `ItemAvailabilityChanged` event; the WebSocket push comes in M5)
 - [x] **B:** Restaurants create/edit; branch edit and deactivate (FR-011–FR-013) — #29
 - [x] **B:** Invitations: issue, resend, revoke, accept with the BR-036 lifecycle and its required tests (FR-074, UC-10) — #31
 - [x] **B:** Staff list, role and branch assignment, deactivate, credential reset (FR-015–FR-018, FR-075) — #32 (API; the staff screens come with the frontend work)

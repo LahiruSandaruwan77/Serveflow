@@ -19,7 +19,8 @@ public final class DatabaseCleaner {
         jdbc.execute("""
             TRUNCATE audit_logs, branch_memberships, branches, restaurants, tenant_memberships,
                      user_invitations, refresh_tokens, password_reset_tokens, item_modifier_groups,
-                     modifier_options, modifier_groups, menu_items, menu_categories, tenants, users CASCADE
+                     modifier_options, modifier_groups, branch_menu_items, menu_items, menu_categories, tenants,
+                     users CASCADE
             """);
     }
 }

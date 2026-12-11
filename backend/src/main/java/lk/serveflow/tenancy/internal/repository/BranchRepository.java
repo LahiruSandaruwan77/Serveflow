@@ -26,6 +26,16 @@ public interface BranchRepository extends Repository<Branch, UUID> {
 
     boolean existsByTenantIdAndId(UUID tenantId, UUID id);
 
+    /**
+     * The branch's restaurant and status in one query, as a projection, so a caller in another module's
+     * transaction never gets a managed {@code Branch} (used by {@code TenantAccess#requireBranchRef}).
+     */
+    @Query("""
+        select new lk.serveflow.tenancy.internal.repository.BranchScope(b.id, b.restaurantId, b.status)
+        from Branch b where b.tenantId = :tenantId and b.id = :id
+        """)
+    Optional<BranchScope> findScope(@Param("tenantId") UUID tenantId, @Param("id") UUID id);
+
     List<Branch> findAllByTenantId(UUID tenantId);
 
     List<Branch> findAllByTenantIdAndRestaurantId(UUID tenantId, UUID restaurantId);

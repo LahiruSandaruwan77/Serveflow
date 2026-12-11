@@ -27,6 +27,8 @@ public interface MenuItemRepository extends Repository<MenuItem, UUID>, MenuItem
 
     Optional<MenuItem> findByTenantIdAndRestaurantIdAndId(UUID tenantId, UUID restaurantId, UUID id);
 
+    boolean existsByTenantIdAndRestaurantIdAndId(UUID tenantId, UUID restaurantId, UUID id);
+
     /** {@code SELECT … FOR UPDATE} of one item, so the old price in a price audit is exact. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
