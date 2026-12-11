@@ -21,28 +21,63 @@ const messages: Record<string, string> = {
   BRANCH_FORBIDDEN: "You aren't assigned to this branch.",
   RESTAURANT_NOT_FOUND: "That restaurant couldn't be found. Choose another one.",
   BRANCH_CODE_TAKEN: "Another branch already uses this code.",
+  // Password change, forced change and reset links (FR-071, FR-075).
+  CURRENT_PASSWORD_INCORRECT: "That isn't your current password. Check it and try again.",
+  PASSWORD_UNCHANGED: "Choose a password that's different from your current one.",
+  PASSWORD_CHANGE_REQUIRED: "Set your own password to continue. You're using a temporary one.",
+  RESET_LINK_INVALID: "This link is no longer valid. Ask your manager for a new one.",
+  // Invitations (FR-074, BR-036).
+  INVITATION_NOT_FOUND: "This invitation link isn't valid. Check that you opened the whole link, or ask for a new one.",
+  INVITATION_NOT_ACTIVE: "This invitation has already been used or cancelled. Ask the person who invited you for a new one.",
+  INVITATION_EXPIRED: "This invitation has expired. Ask the person who invited you for a new one.",
+  INVITATION_EMAIL_MISMATCH: "This invitation is for a different email address. Log out, then open the link again.",
+  ACCOUNT_EXISTS_LOGIN_REQUIRED: "This email already has a Serveflow account. Log in to join.",
+  ALREADY_A_MEMBER: "This person is already an active member of this business.",
+  BRANCH_NO_LONGER_ACTIVE: "A branch in this invitation has been closed. Ask for a new invitation.",
   INTERNAL_ERROR: "Something went wrong on our side. Try again in a moment.",
+};
+
+/**
+ * Where the message is shown, for the few codes whose plain-words meaning depends on it. The
+ * default wording fits every other screen.
+ */
+export type MessageContext = "sign-in" | "password-change" | "invitation-accept";
+
+const contextMessages: Partial<Record<MessageContext, Record<string, string>>> = {
+  "invitation-accept": {
+    ALREADY_A_MEMBER: "You're already a member of this business. Open your dashboard to continue.",
+  },
 };
 
 const NETWORK_MESSAGE = "Can't reach Serveflow. Check your connection and try again.";
 
 /** A friendly sentence for any error thrown by `api()` (or a network failure). */
-export function errorMessage(error: unknown): string {
+export function errorMessage(error: unknown, context: MessageContext = "sign-in"): string {
   if (error instanceof ApiError) {
-    if (error.code === "TOO_MANY_ATTEMPTS") return tooManyAttemptsMessage(error.retryAfter);
-    return (error.code && messages[error.code]) || error.problem.detail || messages.INTERNAL_ERROR;
+    if (error.code === "TOO_MANY_ATTEMPTS") return tooManyAttemptsMessage(error.retryAfter, context);
+    return (error.code && messageForCode(error.code, context)) || error.problem.detail || messages.INTERNAL_ERROR;
   }
   return NETWORK_MESSAGE;
 }
 
+/** The plain-words message for a known `code` (e.g. to explain a state the page is in). */
+export function messageForCode(code: string, context: MessageContext = "sign-in"): string | undefined {
+  return contextMessages[context]?.[code] ?? messages[code];
+}
+
 /** "Try again in 14 minutes." from a Retry-After value in seconds. */
-export function tooManyAttemptsMessage(retryAfterSeconds?: number): string {
+export function tooManyAttemptsMessage(
+  retryAfterSeconds?: number,
+  context: MessageContext = "sign-in",
+): string {
+  // Login and password change are limited separately (SRS 5.2), so each says what was counted.
+  const what = context === "password-change" ? "Too many wrong passwords." : "Too many sign-in attempts.";
   if (!retryAfterSeconds || retryAfterSeconds <= 0) {
-    return "Too many sign-in attempts. Wait a few minutes, then try again.";
+    return `${what} Wait a few minutes, then try again.`;
   }
   const minutes = Math.ceil(retryAfterSeconds / 60);
   const wait = minutes <= 1 ? "about a minute" : `${minutes} minutes`;
-  return `Too many sign-in attempts. Try again in ${wait}.`;
+  return `${what} Try again in ${wait}.`;
 }
 
 /**

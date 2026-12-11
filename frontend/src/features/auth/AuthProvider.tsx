@@ -16,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { ApiError, getAccessToken, onSessionExpired, refreshSession } from "@/lib/api/client";
 
 import * as authApi from "./api";
+import { isPublicAuthPath } from "./publicPaths";
 import type { Me } from "./types";
 
 /**
@@ -31,7 +32,13 @@ interface AuthContextValue {
   status: AuthStatus;
   me: Me | null;
   login: (email: string, password: string) => Promise<Me>;
-  logout: () => Promise<void>;
+  /** Ends the session and goes to `/login`; with `{ stay: true }` it stays on the current page. */
+  logout: (options?: { stay?: boolean }) => Promise<void>;
+  /**
+   * Changes the user's own password (FR-071): stores the new access token and reloads `/me`, so
+   * `mustChangePassword` is cleared. Errors are thrown as from `api()`.
+   */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<Me>;
   /** Reloads `/me`, e.g. after the user's memberships may have changed. */
   reloadMe: () => Promise<void>;
   /** Tries the session restore again after a network failure. */
@@ -39,8 +46,6 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-const PUBLIC_AUTH_PATHS = /^\/(login|register)(\/|$)/;
 
 async function restoreSession(): Promise<Me | null> {
   const token = getAccessToken() ?? (await refreshSession());
@@ -80,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setMe(null);
         setStatus("anonymous");
         const { pathname, search } = window.location;
-        if (!PUBLIC_AUTH_PATHS.test(pathname)) {
+        if (!isPublicAuthPath(pathname)) {
           router.replace(`/login?next=${encodeURIComponent(pathname + search)}`);
         }
       }),
@@ -95,16 +100,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return user;
   }, []);
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(
+    async (options?: { stay?: boolean }) => {
+      try {
+        await authApi.logout();
+      } catch {
+        // The server always clears the cookie; a network failure still ends the local session.
+      }
+      setMe(null);
+      setStatus("signed-out");
+      if (!options?.stay) router.replace("/login");
+    },
+    [router],
+  );
+
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    await authApi.changePassword(currentPassword, newPassword);
+    let user: Me | null = null;
     try {
-      await authApi.logout();
+      user = await authApi.fetchMe();
     } catch {
-      // The server always clears the cookie; a network failure still ends the local session.
+      // The password did change. If /me can't be read right now, clear the flag locally so the
+      // user isn't held on the change page; the next /me load brings the real values.
     }
-    setMe(null);
-    setStatus("signed-out");
-    router.replace("/login");
-  }, [router]);
+    const next = user ?? (me ? { ...me, mustChangePassword: false } : null);
+    if (!next) throw new Error("No signed-in user");
+    setMe(next);
+    setStatus("authenticated");
+    return next;
+  }, [me]);
 
   const reloadMe = useCallback(async () => {
     setMe(await authApi.fetchMe());
@@ -116,8 +140,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [restore]);
 
   const value = useMemo(
-    () => ({ status, me, login, logout, reloadMe, retry }),
-    [status, me, login, logout, reloadMe, retry],
+    () => ({ status, me, login, logout, changePassword, reloadMe, retry }),
+    [status, me, login, logout, changePassword, reloadMe, retry],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

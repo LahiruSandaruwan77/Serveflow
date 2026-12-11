@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 
 import { Icon } from "@/components/ui/Icon";
 import { Logo } from "@/components/ui/Logo";
+import { changePasswordHref } from "@/features/auth/landing";
 import { roleLabels, type Me, type Membership } from "@/features/auth/types";
 import { cn } from "@/lib/cn";
 import { initials } from "@/lib/initials";
@@ -137,15 +138,27 @@ export function Sidebar({
           <b className="truncate text-sm font-semibold text-ink">{me.fullName}</b>
           <small className="text-xs uppercase tracking-wide text-[#94a3b8]">{roleLabels[membership.role]}</small>
         </span>
-        <button
-          type="button"
-          onClick={onLogout}
-          className="sf-rail-label grid h-11 w-11 place-items-center rounded-[10px] text-muted transition-[background-color,color,transform] duration-[var(--sf-duration-press)] ease-sf-out hover:bg-[#fef2f2] hover:text-error focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 active:scale-95"
-          aria-label="Log out"
-          title="Log out"
-        >
-          <Icon name="logout" size={18} />
-        </button>
+        <span className="sf-rail-label flex shrink-0 items-center gap-0.5">
+          {/* Account menu items from design/demo-ui `DropdownLibrary` ("Change password", "Sign out"). */}
+          <Link
+            href={changePasswordHref(pathname)}
+            onClick={onNavigate}
+            className="grid h-11 w-11 place-items-center rounded-[10px] text-muted transition-[background-color,color,transform] duration-[var(--sf-duration-press)] ease-sf-out hover:bg-brand-subtle hover:text-brand focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 active:scale-95"
+            aria-label="Change password"
+            title="Change password"
+          >
+            <Icon name="lock" size={18} />
+          </Link>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="grid h-11 w-11 place-items-center rounded-[10px] text-muted transition-[background-color,color,transform] duration-[var(--sf-duration-press)] ease-sf-out hover:bg-[#fef2f2] hover:text-error focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent/30 active:scale-95"
+            aria-label="Log out"
+            title="Log out"
+          >
+            <Icon name="logout" size={18} />
+          </button>
+        </span>
       </footer>
     </div>
   );
