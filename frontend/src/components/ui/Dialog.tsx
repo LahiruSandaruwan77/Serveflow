@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 import { usePresence } from "@/lib/motion/usePresence";
 
-import { Icon } from "./Icon";
+import { cn } from "@/lib/cn";
+
+import { Icon, type IconName } from "./Icon";
 
 /**
  * Form modal ported from design/demo-ui `DialogLibrary` (`.dialog-demo.standard`): eyebrow,
@@ -14,7 +16,14 @@ import { Icon } from "./Icon";
  * - From 640px: centered modal that fades and scales in and out (`.sf-dialog` in globals.css).
  * - Phones: bottom sheet (`.bottom-sheet-demo`) with a grab handle. It slides up, and can be
  *   dragged down to dismiss; the drag moves it with `transform` only, outside React state.
+ * - `icon` adds the tinted tile of the confirmation dialogs (`.dialog-demo.confirm`,
+ *   `.dialog-demo.destructive`).
  */
+const iconTones = {
+  brand: "bg-brand-subtle text-brand",
+  destructive: "bg-[#fee2e2] text-error",
+} as const;
+
 const EXIT_MS = 320;
 const DISMISS_DISTANCE = 96;
 const DISMISS_VELOCITY = 0.5; // px per ms
@@ -27,6 +36,8 @@ export function Dialog({
   children,
   footer,
   busy = false,
+  icon,
+  iconTone = "brand",
 }: {
   open: boolean;
   onClose: () => void;
@@ -36,8 +47,12 @@ export function Dialog({
   footer?: ReactNode;
   /** While true, Escape, the backdrop, dragging and the close button do nothing (request in flight). */
   busy?: boolean;
+  icon?: IconName;
+  iconTone?: keyof typeof iconTones;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Unique per dialog, so a confirmation opened over another dialog is labelled by its own title.
+  const titleId = useId();
   const { mounted, state } = usePresence(open, EXIT_MS);
   const drag = useRef<{ y: number; t: number; dy: number; id: number } | null>(null);
 
@@ -97,7 +112,7 @@ export function Dialog({
     <dialog
       ref={ref}
       data-state={state}
-      aria-labelledby="sf-dialog-title"
+      aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
         requestClose();
@@ -123,10 +138,15 @@ export function Dialog({
           <span aria-hidden className="mx-auto mb-3 block h-1.5 w-10 rounded-full bg-[#cbd5e1] sm:hidden" />
           <div className="flex items-start justify-between gap-4">
             <span className="flex flex-col">
+              {icon && (
+                <i className={cn("mb-3 grid h-11 w-11 place-items-center rounded-xl", iconTones[iconTone])}>
+                  <Icon name={icon} size={20} />
+                </i>
+              )}
               {eyebrow && (
                 <small className="text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#94a3b8]">{eyebrow}</small>
               )}
-              <h2 id="sf-dialog-title" className="mt-1 text-lg font-bold tracking-[-0.015em]">
+              <h2 id={titleId} className="mt-1 text-lg font-bold tracking-[-0.015em]">
                 {title}
               </h2>
             </span>
