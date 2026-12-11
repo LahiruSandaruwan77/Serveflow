@@ -3,6 +3,7 @@ import { BranchesSkeleton } from "@/features/branches/components/BranchesSkeleto
 import { BranchSettingsSkeleton } from "@/features/branches/components/BranchSettingsSkeleton";
 import { RestaurantsSkeleton } from "@/features/restaurants/components/RestaurantsSkeleton";
 import { SettingsFormSkeleton } from "@/features/settings/components/SettingsFormSkeleton";
+import { StaffSkeleton } from "@/features/staff/components/StaffSkeleton";
 
 /**
  * Loading state shaped like the dashboard home (welcome title, setup checklist, orders card).
@@ -45,5 +46,6 @@ export function PageSkeleton({ subPath }: { subPath: string }) {
   if (subPath.startsWith("/branches")) return <BranchesSkeleton withHeader />;
   if (subPath.startsWith("/restaurants")) return <RestaurantsSkeleton withHeader />;
   if (subPath.startsWith("/settings")) return <SettingsFormSkeleton label="Loading business settings" />;
+  if (subPath.startsWith("/staff")) return <StaffSkeleton />;
   return <DashboardSkeleton />;
 }
