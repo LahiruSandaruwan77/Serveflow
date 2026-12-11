@@ -30,6 +30,11 @@ abstract class MenuTestSupport extends TenantIsolationTest {
     static final String OPTIONS = GROUP + "/options";
     static final String OPTION = OPTIONS + "/{optionId}";
     static final String OPTION_ORDER = OPTIONS + "/order";
+    static final String BRANCH_MENU = "/api/v1/tenants/{tenantId}/branches/{branchId}/menu-items";
+    static final String BRANCH_MENU_ITEM = BRANCH_MENU + "/{itemId}";
+    static final String BRANCH_MENU_AVAILABILITY = BRANCH_MENU_ITEM + "/availability";
+
+    static final String AVAILABILITY_CHANGED = "AVAILABILITY_CHANGED";
 
     static final String PRICE_CHANGED = "PRICE_CHANGED";
     static final String MENU_CATEGORY_NOT_FOUND = "MENU_CATEGORY_NOT_FOUND";
@@ -225,5 +230,33 @@ abstract class MenuTestSupport extends TenantIsolationTest {
             insert into item_modifier_groups (id, tenant_id, restaurant_id, menu_item_id, modifier_group_id, display_order)
             values (?, ?, ?, ?, ?, ?)
             """, UUID.randomUUID(), tenantId, restaurantId, itemId, groupId, displayOrder);
+    }
+
+    // ------------------------------------------------------------ branch menu
+
+    /** {@code PUT …/branches/{branchId}/menu-items/{itemId}} in tenant A. */
+    ResultActions replaceBranchItem(Persona persona, UUID branchId, UUID itemId, Map<String, Object> body)
+            throws Exception {
+        return performJson(persona, put(BRANCH_MENU_ITEM, tenantA, branchId, itemId), body);
+    }
+
+    /** {@code PUT …/menu-items/{itemId}/availability} in tenant A with {@code {"isAvailable": value}}. */
+    ResultActions setAvailability(Persona persona, UUID branchId, UUID itemId, Object isAvailable) throws Exception {
+        return performJson(persona, put(BRANCH_MENU_AVAILABILITY, tenantA, branchId, itemId),
+            body("isAvailable", isAvailable));
+    }
+
+    /** Inserts a branch row directly; {@code priceOverride} may be {@code null}. */
+    void insertBranchMenuItem(UUID tenantId, UUID restaurantId, UUID branchId, UUID itemId, String priceOverride,
+                              boolean available) {
+        jdbc.update("""
+            insert into branch_menu_items (id, tenant_id, restaurant_id, branch_id, menu_item_id, price_override, is_available)
+            values (?, ?, ?, ?, ?, ?, ?)
+            """, UUID.randomUUID(), tenantId, restaurantId, branchId, itemId,
+            priceOverride == null ? null : new BigDecimal(priceOverride), available);
+    }
+
+    int branchRowCount() {
+        return count("select count(*) from branch_menu_items");
     }
 }
