@@ -33,4 +33,42 @@ describe("problem helpers (ADR-13, NFR-021)", () => {
     expect(tooManyAttemptsMessage(30)).toBe("Too many sign-in attempts. Try again in about a minute.");
     expect(tooManyAttemptsMessage(undefined)).toMatch(/few minutes/);
   });
+
+  it("words the rate limit for where it is shown", () => {
+    const limited = new ApiError({ status: 429, code: "TOO_MANY_ATTEMPTS" }, 840);
+    expect(errorMessage(limited)).toBe("Too many sign-in attempts. Try again in 14 minutes.");
+    expect(errorMessage(limited, "password-change")).toBe("Too many wrong passwords. Try again in 14 minutes.");
+    expect(tooManyAttemptsMessage(undefined, "password-change")).toBe(
+      "Too many wrong passwords. Wait a few minutes, then try again.",
+    );
+  });
+
+  it("uses a context message where one exists, the default otherwise", () => {
+    const member = new ApiError({ status: 409, code: "ALREADY_A_MEMBER", detail: "raw detail" });
+    expect(errorMessage(member, "invitation-accept")).toMatch(/You're already a member/);
+    expect(errorMessage(member)).toMatch(/already an active member/);
+  });
+
+  it.each([
+    "CURRENT_PASSWORD_INCORRECT",
+    "PASSWORD_UNCHANGED",
+    "PASSWORD_CHANGE_REQUIRED",
+    "RESET_LINK_INVALID",
+    "INVITATION_NOT_FOUND",
+    "INVITATION_NOT_ACTIVE",
+    "INVITATION_EXPIRED",
+    "INVITATION_EMAIL_MISMATCH",
+    "ACCOUNT_EXISTS_LOGIN_REQUIRED",
+    "ALREADY_A_MEMBER",
+    "BRANCH_NO_LONGER_ACTIVE",
+  ])("has its own message for %s, never the raw detail", (code) => {
+    const message = errorMessage(new ApiError({ status: 400, code, detail: "raw detail" }));
+    expect(message).not.toBe("raw detail");
+  });
+
+  it("says the reset link is no longer valid in plain words", () => {
+    expect(errorMessage(new ApiError({ status: 410, code: "RESET_LINK_INVALID" }))).toBe(
+      "This link is no longer valid. Ask your manager for a new one.",
+    );
+  });
 });

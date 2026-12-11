@@ -128,10 +128,17 @@ export function refreshSession(): Promise<string | null> {
 type RequestOptions = Omit<RequestInit, "body"> & {
   body?: unknown;
   idempotencyKey?: string;
+  /**
+   * Sends no `Authorization` header, never refreshes and never ends the session on a 401. For
+   * public endpoints that would act on a token if one were sent, e.g. accepting an invitation as a
+   * new account while someone else is logged in on this browser (FR-074).
+   */
+  anonymous?: boolean;
 };
 
 function send(path: string, options: RequestOptions, token: string | null): Promise<Response> {
-  const { body, idempotencyKey, headers, ...init } = options;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- `anonymous` is not a fetch option
+  const { body, idempotencyKey, headers, anonymous, ...init } = options;
   return fetch(`${API_BASE_URL}/api/v1${path}`, {
     ...init,
     credentials: "include",
@@ -150,12 +157,13 @@ function send(path: string, options: RequestOptions, token: string | null): Prom
  * Calls the API at `/api/v1{path}`. On a 401 from a protected endpoint it refreshes the session
  * once and retries the request once. If the session cannot be renewed, the session-expired
  * handler runs and the original 401 is thrown. Errors are thrown as {@link ApiError}.
+ * With `anonymous`, no token is sent and a 401 is thrown as it is.
  */
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const tokenUsed = accessToken;
+  const tokenUsed = options.anonymous ? null : accessToken;
   let response = await send(path, options, tokenUsed);
 
-  if (response.status === 401 && !isAuthPath(path)) {
+  if (response.status === 401 && !options.anonymous && !isAuthPath(path)) {
     // Another request may already have renewed the token while this one was in flight.
     const token =
       accessToken && accessToken !== tokenUsed ? accessToken : await refreshSession();

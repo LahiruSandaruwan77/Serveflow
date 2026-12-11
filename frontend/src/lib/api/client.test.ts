@@ -126,6 +126,34 @@ describe("api client refresh (ADR-03, FR-069)", () => {
     expect(expired).not.toHaveBeenCalled();
   });
 
+  it("sends no Authorization header for an anonymous call, even with a session", async () => {
+    client.setAccessToken("fresh-token");
+    const fetchMock = mockServer("fresh-token", async () =>
+      json(200, { accessToken: "fresh-token", tokenType: "Bearer", expiresIn: 900 }),
+    );
+
+    await client.api("/invitations/abc", { anonymous: true }).catch(() => undefined);
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(new Headers(init?.headers).has("Authorization")).toBe(false);
+  });
+
+  it("returns a 401 from an anonymous call as an error, without refresh or logout", async () => {
+    const fetchMock = mockServer("fresh-token", async () =>
+      json(200, { accessToken: "fresh-token", tokenType: "Bearer", expiresIn: 900 }),
+    );
+    const expired = vi.fn();
+    client.onSessionExpired(expired);
+
+    await expect(
+      client.api("/invitations/abc/accept", { method: "POST", body: {}, anonymous: true }),
+    ).rejects.toMatchObject({ status: 401, code: "UNAUTHORIZED" });
+    expect(refreshCalls(fetchMock)).toBe(0);
+    expect(expired).not.toHaveBeenCalled();
+    // The session of whoever is logged in on this browser is left alone.
+    expect(client.getAccessToken()).toBe("expired-token");
+  });
+
   it("reads Retry-After from a problem response", async () => {
     vi.stubGlobal(
       "fetch",
