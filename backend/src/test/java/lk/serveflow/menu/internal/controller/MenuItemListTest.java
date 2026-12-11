@@ -168,27 +168,60 @@ class MenuItemListTest extends MenuTestSupport {
         assertThat(itemNames(list("q", "x".repeat(100)))).isEmpty();
     }
 
-    /** NFR-011: the number of SQL statements does not depend on the number of items. */
+    /**
+     * NFR-011: the number of SQL statements does not depend on the number of items, also with modifier
+     * groups attached to every item (one batched query for the whole page, FR-078).
+     */
     @Test
     void queryCountDoesNotGrowWithTheNumberOfItems_NFR011() throws Exception {
         jdbc.update("delete from menu_items");
+        UUID size = insertGroup(tenantA, restaurantA, "Size", 0, 1);
+        UUID sauces = insertGroup(tenantA, restaurantA, "Sauces", 0, 2);
         for (int i = 0; i < 3; i++) {
-            insertItem(tenantA, restaurantA, i % 2 == 0 ? burgers : drinks, "Item " + i, "100.00", i);
+            itemWithGroups(i, size, sauces);
         }
         token(Persona.OWNER_A);
         list("size", "100");   // warm-up
 
         StatementCounter.reset();
-        assertThat(list("size", "100").get("totalElements").asLong()).isEqualTo(3);
+        JsonNode three = list("size", "100");
         int withThree = StatementCounter.count();
+        assertThat(three.get("totalElements").asLong()).isEqualTo(3);
 
         for (int i = 3; i < 30; i++) {
-            insertItem(tenantA, restaurantA, i % 2 == 0 ? burgers : drinks, "Item " + i, "100.00", i);
+            itemWithGroups(i, size, sauces);
         }
         StatementCounter.reset();
-        assertThat(list("size", "100").get("totalElements").asLong()).isEqualTo(30);
+        JsonNode thirty = list("size", "100");
         int withThirty = StatementCounter.count();
 
+        assertThat(thirty.get("totalElements").asLong()).isEqualTo(30);
+        for (JsonNode item : thirty.get("items").values()) {
+            assertThat(names(item.get("modifierGroups"))).containsExactly("Sauces", "Size");
+        }
         assertThat(withThirty).isEqualTo(withThree).isPositive().isLessThanOrEqualTo(8);
+    }
+
+    private void itemWithGroups(int i, UUID size, UUID sauces) {
+        UUID itemId = insertItem(tenantA, restaurantA, i % 2 == 0 ? burgers : drinks, "Item " + i, "100.00", i);
+        attach(tenantA, restaurantA, itemId, sauces, 1);
+        attach(tenantA, restaurantA, itemId, size, 2);
+    }
+
+    @Test
+    void itemsWithoutGroupsHaveAnEmptyListAndGroupsOfOtherItemsNeverLeakIn() throws Exception {
+        UUID size = insertGroup(tenantA, restaurantA, "Size", 0, 1);
+        UUID cola = jdbc.queryForObject("select id from menu_items where name = 'Cola'", UUID.class);
+        attach(tenantA, restaurantA, cola, size, 1);
+        // Another restaurant's item with its own group.
+        UUID margherita = jdbc.queryForObject("select id from menu_items where name = 'Margherita'", UUID.class);
+        attach(tenantA, restaurantA2, margherita, insertGroup(tenantA, restaurantA2, "Crust", 0, 1), 1);
+
+        JsonNode page = list();
+
+        for (JsonNode item : page.get("items").values()) {
+            List<String> groups = names(item.get("modifierGroups"));
+            assertThat(groups).isEqualTo(item.get("name").asString().equals("Cola") ? List.of("Size") : List.of());
+        }
     }
 }

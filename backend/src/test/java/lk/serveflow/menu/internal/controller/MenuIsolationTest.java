@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiFunction;
@@ -18,19 +19,21 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * Who may use the menu endpoints (FR-004–FR-008, BR-001, BR-004, BR-031, SRS 2.5, decision D3, issue
- * #33), checked for every endpoint: no token, another tenant, another tenant's restaurant, CASHIER and
+ * Who may use the menu endpoints (FR-004–FR-008, BR-001, BR-004, BR-031, SRS 2.5, decision D3, issues
+ * #33 and #34, including {@code PUT …/items/{itemId}/modifier-groups}), checked for every endpoint: no token, another tenant, another tenant's restaurant, CASHIER and
  * KITCHEN_STAFF, a suspended tenant, an inactive membership, and a manager of another restaurant.
  */
 class MenuIsolationTest extends MenuTestSupport {
 
     private UUID categoryA;
     private UUID itemA;
+    private UUID groupA;
 
     @BeforeEach
     void seedMenu() {
         categoryA = insertCategory(tenantA, restaurantA, "Burgers", 1);
         itemA = insertItem(tenantA, restaurantA, categoryA, "Classic Smash", "1450.00", 1);
+        groupA = insertGroup(tenantA, restaurantA, "Size", 0, 1);
     }
 
     /** Every endpoint, as (tenant, restaurant) → request with a valid body. */
@@ -48,6 +51,8 @@ class MenuIsolationTest extends MenuTestSupport {
         endpoints.put("create item", (t, r) -> json(post(ITEMS, t, r),
             body("categoryId", categoryA, "name", "Fries", "basePrice", 450)));
         endpoints.put("update item", (t, r) -> json(patch(ITEM, t, r, itemA), body("name", "Double Smash")));
+        endpoints.put("assign modifier groups", (t, r) -> json(put(ITEM_GROUPS, t, r, itemA),
+            body("groupIds", List.of(groupA))));
         return endpoints;
     }
 
@@ -78,6 +83,7 @@ class MenuIsolationTest extends MenuTestSupport {
         for (var endpoint : endpoints().values()) {
             assertCashierAndKitchenStaffGet403(tenant -> endpoint.apply(tenant, restaurantA));
         }
+        assertThat(count("select count(*) from item_modifier_groups")).isZero();
     }
 
     @Test
@@ -101,8 +107,8 @@ class MenuIsolationTest extends MenuTestSupport {
         }
         assertThat(count("select count(*) from menu_categories")).isEqualTo(1);
         assertThat(count("select count(*) from menu_items")).isEqualTo(1);
+        assertThat(count("select count(*) from item_modifier_groups")).isZero();
     }
-
     @Test
     void ownerAndManagersOfTheRestaurantAreAllowed_D3() throws Exception {
         Member allBranches = createMember("manager.all@example.lk", tenantA, "MANAGER", true, "ACTIVE");
