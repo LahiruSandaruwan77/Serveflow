@@ -3,6 +3,7 @@ package lk.serveflow.menu.internal.service;
 import java.math.BigDecimal;
 import java.net.InetAddress;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -11,6 +12,7 @@ import java.util.UUID;
 import lk.serveflow.audit.api.AuditEvent;
 import lk.serveflow.audit.api.AuditLog;
 import lk.serveflow.menu.internal.dto.CreateItemRequest;
+import lk.serveflow.menu.internal.dto.ItemModifierGroupResponse;
 import lk.serveflow.menu.internal.dto.ItemResponse;
 import lk.serveflow.menu.internal.dto.UpdateItemRequest;
 import lk.serveflow.menu.internal.exception.CategoryNotFoundException;
@@ -61,13 +63,15 @@ public class MenuItemService {
     private final TenantAccess access;
     private final MenuItemRepository items;
     private final MenuCategoryRepository categories;
+    private final ItemModifierAssignmentService modifierGroups;
     private final AuditLog auditLog;
 
     MenuItemService(TenantAccess access, MenuItemRepository items, MenuCategoryRepository categories,
-                    AuditLog auditLog) {
+                    ItemModifierAssignmentService modifierGroups, AuditLog auditLog) {
         this.access = access;
         this.items = items;
         this.categories = categories;
+        this.modifierGroups = modifierGroups;
         this.auditLog = auditLog;
     }
 
@@ -76,7 +80,7 @@ public class MenuItemService {
     @Transactional(readOnly = true)
     public ItemResponse get(UUID restaurantId, UUID itemId) {
         UUID tenantId = authorize(restaurantId).tenantId();
-        return ItemResponse.of(items.findByTenantIdAndRestaurantIdAndId(tenantId, restaurantId, itemId)
+        return response(tenantId, restaurantId, items.findByTenantIdAndRestaurantIdAndId(tenantId, restaurantId, itemId)
             .orElseThrow(ItemNotFoundException::new));
     }
 
@@ -130,8 +134,12 @@ public class MenuItemService {
         ItemPage found = items.search(tenantId, restaurantId, new ItemFilter(categoryFilter, activeFilter, namePattern),
             order, offset, pageable.getPageSize());
         int totalPages = (int) ((found.total() + pageable.getPageSize() - 1) / pageable.getPageSize());
-        return new PageResponse<>(found.items().stream().map(ItemResponse::of).toList(), pageable.getPageNumber(),
-            pageable.getPageSize(), found.total(), totalPages);
+        // One more statement for the whole page's modifier groups, however many items (NFR-011).
+        Map<UUID, List<ItemModifierGroupResponse>> groups = modifierGroups.groupsOf(tenantId, restaurantId,
+            found.items().stream().map(MenuItem::getId).toList());
+        return new PageResponse<>(found.items().stream()
+            .map(item -> ItemResponse.of(item, groups.getOrDefault(item.getId(), List.of()))).toList(),
+            pageable.getPageNumber(), pageable.getPageSize(), found.total(), totalPages);
     }
 
     // ------------------------------------------------------------------ write
@@ -152,7 +160,8 @@ public class MenuItemService {
         if (request.isActive() != null) {
             item.setActive(request.isActive());
         }
-        return ItemResponse.of(saveAndFlush(item));
+        // A new item has no modifier groups yet.
+        return ItemResponse.of(saveAndFlush(item), List.of());
     }
 
     /**
@@ -223,10 +232,16 @@ public class MenuItemService {
             auditLog.record(new AuditEvent(tenantId, context.userId(), PRICE_CHANGED, ENTITY_TYPE, item.getId(),
                 details, clientIp));
         }
-        return ItemResponse.of(item);
+        return response(tenantId, restaurantId, item);
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /** The item with its modifier groups (one more statement). */
+    private ItemResponse response(UUID tenantId, UUID restaurantId, MenuItem item) {
+        return ItemResponse.of(item, modifierGroups.groupsOf(tenantId, restaurantId, List.of(item.getId()))
+            .getOrDefault(item.getId(), List.of()));
+    }
 
     private TenantContext authorize(UUID restaurantId) {
         TenantContext context = access.requireRole(TenantRole.OWNER, TenantRole.MANAGER);
